@@ -1,0 +1,36 @@
+package dev.remotedesktop.server;
+
+import java.awt.AWTException;
+import java.awt.Rectangle;
+import java.awt.Robot;
+import java.awt.Toolkit;
+import java.awt.image.BufferedImage;
+
+/**
+ * Captures full-screen frames into {@link Memory}'s double buffers.
+ */
+public final class ScreenHarvester extends ServerLoopRunner {
+
+    private final Robot robot;
+    private final Rectangle screen;
+
+    public ScreenHarvester() {
+        super(250);
+        try {
+            this.robot = new Robot();
+        } catch (AWTException e) {
+            throw new IllegalStateException("Failed to create Robot for screen capture", e);
+        }
+        this.screen = new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
+    }
+
+    @Override
+    protected void tick() {
+        BufferedImage frame = robot.createScreenCapture(screen);
+        memory.setBack(frame);
+        memory.swap();
+        memory.getHarvestTimestamp().set(System.currentTimeMillis());
+        memory.getScreenX().set(screen.width);
+        memory.getScreenY().set(screen.height);
+    }
+}

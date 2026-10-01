@@ -1,0 +1,85 @@
+package dev.remotedesktop.client;
+
+import dev.remotedesktop.protocol.FrameEncoder;
+import dev.remotedesktop.protocol.Protocol;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Sends client-to-server commands over an output stream.
+ */
+public final class ClientSender {
+
+    private final FrameEncoder encoder = new FrameEncoder();
+    private final OutputStream out;
+
+    public ClientSender(OutputStream out) {
+        this.out = out;
+    }
+
+    /** Sends {@code DUMP} — request a single pack of information. */
+    public void sendDump() throws IOException {
+        send(Protocol.DUMP);
+    }
+
+    /** Sends {@code AUTO} — start automatic data streaming. */
+    public void sendAuto() throws IOException {
+        send(Protocol.AUTO);
+    }
+
+    /** Sends {@code STOP} — stop automatic data streaming. */
+    public void sendStop() throws IOException {
+        send(Protocol.STOP);
+    }
+
+    /** Sends {@code NOOP} — no-op / heartbeat. */
+    public void sendNoop() throws IOException {
+        send(Protocol.NOOP);
+    }
+
+    /** Sends {@code MOVE{X}:{Y}} — move the mouse to (x, y). */
+    public void sendMove(int x, int y) throws IOException {
+        send(Protocol.MOVE + x + ":" + y);
+    }
+
+    /** Sends {@code LEFT:DOWN} — press the left mouse button. */
+    public void sendLeftDown() throws IOException {
+        send(Protocol.LEFT + ":" + Protocol.DOWN);
+    }
+
+    /** Sends {@code LEFT:UP} — release the left mouse button. */
+    public void sendLeftUp() throws IOException {
+        send(Protocol.LEFT + ":" + Protocol.UP);
+    }
+
+    /** Sends {@code RGHT:DOWN} — press the right mouse button. */
+    public void sendRightDown() throws IOException {
+        send(Protocol.RGHT + ":" + Protocol.DOWN);
+    }
+
+    /** Sends {@code RGHT:UP} — release the right mouse button. */
+    public void sendRightUp() throws IOException {
+        send(Protocol.RGHT + ":" + Protocol.UP);
+    }
+
+    /** Sends {@code VKEY:DOWN:{VK}} — key down for the given virtual key code. */
+    public void sendKeyDown(int vk) throws IOException {
+        send(Protocol.VKEY + ":" + Protocol.DOWN + ":" + vk);
+    }
+
+    /** Sends {@code VKEY:UP:{VK}} — key up for the given virtual key code. */
+    public void sendKeyUp(int vk) throws IOException {
+        send(Protocol.VKEY + ":" + Protocol.UP + ":" + vk);
+    }
+
+    /** Sends {@code VKEY:PRSS:{VK}} — key press for the given virtual key code. */
+    public void sendKeyPress(int vk) throws IOException {
+        send(Protocol.VKEY + ":" + Protocol.PRSS + ":" + vk);
+    }
+
+    private void send(String command) throws IOException {
+        out.write(encoder.encode(command.getBytes(StandardCharsets.US_ASCII)));
+        out.flush();
+    }
+}

@@ -1,0 +1,19 @@
+package dev.remotedesktop.protocol;
+
+/**
+ * Server-to-client messages.
+ */
+public interface Message {
+
+    /** Cursor position: {@code CUR{X}:{Y}}. */
+    record Cursor(int x, int y) implements Message {}
+
+    /** Initial screen resolution: {@code RES{X}:{Y}}. */
+    record Resolution(int x, int y) implements Message {}
+
+    /** Provided desktop image resolution: {@code DSP{X}:{Y}}. */
+    record Desktop(int x, int y) implements Message {}
+
+    /** Desktop (sub)image: {@code SCR{X}:{Y}:{W}:{H}:{T}:{DATA}}. */
+    record SubImage(int x, int y, int w, int h, int type, byte[] data) implements Message {}
+}
