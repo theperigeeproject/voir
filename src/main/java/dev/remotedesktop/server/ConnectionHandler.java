@@ -153,6 +153,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
         try {
             sender.sendResolution(memory.getScreenX().get(), memory.getScreenY().get());
             sender.sendDesktopResolution(memory.getOutputWidth().get(), memory.getOutputHeight().get());
+            sender.sendTileSize(TileGrid.DEFAULT_TILE_SIZE);
             sendFullFrame();
             sender.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
         } catch (IOException e) {

@@ -38,6 +38,11 @@ public final class ServerSender {
         send(Protocol.FRM);
     }
 
+    /** Sends {@code TILE{size}} — tile edge length in pixels. */
+    public void sendTileSize(int size) throws IOException {
+        send(Protocol.TILE + size);
+    }
+
     /** Sends {@code SCR{X}:{Y}:{W}:{H}:{T}:{DATA}}. */
     public void sendSubImage(int x, int y, int w, int h, int type, byte[] data) throws IOException {
         String header = Protocol.SCR + x + ":" + y + ":" + w + ":" + h + ":" + type + ":";

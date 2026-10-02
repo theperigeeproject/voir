@@ -129,6 +129,8 @@ public final class ClientConnection extends LoopRunner {
             memory.getPendingTiles().add(img);
         } else if (message instanceof Message.FrameEnd) {
             memory.getFrameVersion().incrementAndGet();
+        } else if (message instanceof Message.TileSize t) {
+            memory.getTileSize().set(t.size());
         } else if (message instanceof Message.Cursor c) {
             memory.getCursorX().set(c.x());
             memory.getCursorY().set(c.y());

@@ -60,6 +60,8 @@ public final class ClientReceiver {
                 return parseSubImage(payload);
             case Protocol.FRM:
                 return new Message.FrameEnd();
+            case Protocol.TILE:
+                return parseTileSize(payload);
             default:
                 return null;
         }
@@ -80,6 +82,15 @@ public final class ClientReceiver {
         String ys = new String(payload, colon + 1, payload.length - colon - 1, StandardCharsets.US_ASCII);
         try {
             return new int[]{Integer.parseInt(xs), Integer.parseInt(ys)};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Message.TileSize parseTileSize(byte[] payload) {
+        String s = new String(payload, 3, payload.length - 3, StandardCharsets.US_ASCII);
+        try {
+            return new Message.TileSize(Integer.parseInt(s));
         } catch (NumberFormatException e) {
             return null;
         }

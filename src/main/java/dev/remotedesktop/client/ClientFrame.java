@@ -1,11 +1,13 @@
 package dev.remotedesktop.client;
 
+import java.awt.BorderLayout;
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
  * The client's main window, wiring together the screen panel, input handler,
- * and menu bar.
+ * menu bar, and status bar.
  */
 public final class ClientFrame extends JFrame {
 
@@ -20,8 +22,12 @@ public final class ClientFrame extends JFrame {
         ScreenPanel panel = new ScreenPanel();
         new InputHandler(panel, connection);
 
+        JPanel content = new JPanel(new BorderLayout());
+        content.add(panel, BorderLayout.CENTER);
+        content.add(new StatusBar(), BorderLayout.SOUTH);
+
         setJMenuBar(new MainMenuBar(connection));
-        setContentPane(panel);
+        setContentPane(content);
 
         pack();
         setLocationRelativeTo(null);

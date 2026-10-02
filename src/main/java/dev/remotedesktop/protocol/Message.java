@@ -19,4 +19,7 @@ public interface Message {
 
     /** Frame boundary: {@code FRM} — marks the end of a frame's tiles. */
     record FrameEnd() implements Message {}
+
+    /** Tile edge length in pixels: {@code TILE{size}}. */
+    record TileSize(int size) implements Message {}
 }

@@ -39,6 +39,9 @@ public final class ClientMemory {
     /** Tiles received but not yet decoded. */
     private final ConcurrentLinkedQueue<Message.SubImage> pendingTiles = new ConcurrentLinkedQueue<>();
 
+    /** Tile edge length in pixels (from {@code TILE}). */
+    private final AtomicInteger tileSize = new AtomicInteger(0);
+
     /** Cursor position (native coordinates). */
     private final AtomicInteger cursorX = new AtomicInteger(0);
     private final AtomicInteger cursorY = new AtomicInteger(0);
@@ -80,6 +83,10 @@ public final class ClientMemory {
 
     public ConcurrentLinkedQueue<Message.SubImage> getPendingTiles() {
         return pendingTiles;
+    }
+
+    public AtomicInteger getTileSize() {
+        return tileSize;
     }
 
     public AtomicInteger getCursorX() {
