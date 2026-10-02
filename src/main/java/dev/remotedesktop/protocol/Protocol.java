@@ -18,6 +18,9 @@ public final class Protocol {
     public static final String LEFT = "LEFT";
     public static final String RGHT = "RGHT";
     public static final String VKEY = "VKEY";
+    public static final String SCRL = "SCRL";
+    public static final String SETTILE = "SETTILE";
+    public static final String SETCODEC = "SETCODEC";
 
     public static final String DOWN = "DOWN";
     public static final String UP = "UP";
@@ -33,4 +36,9 @@ public final class Protocol {
 
     // Sub-image data types
     public static final int TYPE_JPG = 0;
+    public static final int TYPE_PNG = 1;
+
+    // Codec names (SETCODEC payload)
+    public static final String JPG = "JPG";
+    public static final String PNG = "PNG";
 }

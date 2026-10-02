@@ -39,6 +39,12 @@ public final class Memory {
     /** JPEG compression quality (1-100). */
     private final AtomicInteger compressionQuality = new AtomicInteger(70);
 
+    /** Tile edge length in pixels. */
+    private final AtomicInteger tileSize = new AtomicInteger(256);
+
+    /** Output codec: {@code Protocol.TYPE_JPG} or {@code Protocol.TYPE_PNG}. */
+    private final AtomicInteger codecType = new AtomicInteger(0);
+
     /** Scale-down factor as % of original size (1-100). */
     private final AtomicInteger compressionScaleDown = new AtomicInteger(100);
 
@@ -112,6 +118,14 @@ public final class Memory {
 
     public AtomicInteger getCompressionScaleDown() {
         return compressionScaleDown;
+    }
+
+    public AtomicInteger getTileSize() {
+        return tileSize;
+    }
+
+    public AtomicInteger getCodecType() {
+        return codecType;
     }
 
     public AtomicBoolean getSkipHarvesting() {

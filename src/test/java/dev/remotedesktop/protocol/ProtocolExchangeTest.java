@@ -72,6 +72,29 @@ class ProtocolExchangeTest {
     }
 
     @Test
+    void scrollAndSettingsCommandsRoundTrip() throws IOException {
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        ClientSender clientSender = new ClientSender(wire);
+
+        ServerReceiver serverReceiver = new ServerReceiver();
+        List<Command> commands = new ArrayList<>();
+        serverReceiver.setCommandDispatcher(commands::add);
+
+        clientSender.sendScroll(-3);
+        clientSender.sendSetTileSize(64);
+        clientSender.sendSetCodec(Command.Codec.PNG);
+        clientSender.sendSetCodec(Command.Codec.JPG);
+
+        serverReceiver.accept(wire.toByteArray());
+
+        assertEquals(4, commands.size());
+        assertEquals(new Command.Scroll(-3), commands.get(0));
+        assertEquals(new Command.SetTileSize(64), commands.get(1));
+        assertEquals(new Command.SetCodec(Command.Codec.PNG), commands.get(2));
+        assertEquals(new Command.SetCodec(Command.Codec.JPG), commands.get(3));
+    }
+
+    @Test
     void serverMessagesReachClientReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         ServerSender serverSender = new ServerSender(wire);

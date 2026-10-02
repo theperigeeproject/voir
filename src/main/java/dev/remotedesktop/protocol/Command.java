@@ -23,10 +23,21 @@ public interface Command {
     /** Mouse button press/release: {@code LEFT}/{@code RGHT}:{@code DOWN}/{@code UP}. */
     record MouseButton(Button button, boolean down) implements Command {}
 
+    /** Mouse wheel scroll: {@code SCRL{amount}} (positive = up). */
+    record Scroll(int amount) implements Command {}
+
+    /** Request a tile size change: {@code SETTILE{size}}. */
+    record SetTileSize(int size) implements Command {}
+
+    /** Request a codec change: {@code SETCODEC{JPG|PNG}}. */
+    record SetCodec(Codec codec) implements Command {}
+
     /** Keyboard event: {@code VKEY}:{@code DOWN}/{@code UP}/{@code PRSS}:{VK}. */
     record Key(KeyAction action, int vk) implements Command {}
 
     enum Button { LEFT, RIGHT }
 
     enum KeyAction { DOWN, UP, PRESS }
+
+    enum Codec { JPG, PNG }
 }

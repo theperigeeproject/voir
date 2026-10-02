@@ -61,6 +61,15 @@ public final class ServerReceiver {
         if (s.startsWith(Protocol.VKEY)) {
             return parseKey(s);
         }
+        if (s.startsWith(Protocol.SCRL)) {
+            return parseScroll(s);
+        }
+        if (s.startsWith(Protocol.SETTILE)) {
+            return parseSetTileSize(s);
+        }
+        if (s.startsWith(Protocol.SETCODEC)) {
+            return parseSetCodec(s);
+        }
         return null;
     }
 
@@ -85,6 +94,36 @@ public final class ServerReceiver {
         }
         if (suffix.equals(":" + Protocol.UP)) {
             return new Command.MouseButton(button, false);
+        }
+        return null;
+    }
+
+    private static Command.Scroll parseScroll(String s) {
+        // "SCRL{amount}"
+        try {
+            return new Command.Scroll(Integer.parseInt(s.substring(Protocol.SCRL.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetTileSize parseSetTileSize(String s) {
+        // "SETTILE{size}"
+        try {
+            return new Command.SetTileSize(Integer.parseInt(s.substring(Protocol.SETTILE.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetCodec parseSetCodec(String s) {
+        // "SETCODEC{JPG|PNG}"
+        String codec = s.substring(Protocol.SETCODEC.length());
+        if (codec.equals(Protocol.JPG)) {
+            return new Command.SetCodec(Command.Codec.JPG);
+        }
+        if (codec.equals(Protocol.PNG)) {
+            return new Command.SetCodec(Command.Codec.PNG);
         }
         return null;
     }

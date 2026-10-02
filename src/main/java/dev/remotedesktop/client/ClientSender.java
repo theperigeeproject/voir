@@ -78,6 +78,22 @@ public final class ClientSender {
         send(Protocol.VKEY + ":" + Protocol.PRSS + ":" + vk);
     }
 
+    /** Sends {@code SCRL{amount}} — mouse wheel scroll (positive = up). */
+    public void sendScroll(int amount) throws IOException {
+        send(Protocol.SCRL + amount);
+    }
+
+    /** Sends {@code SETTILE{size}} — request a tile size change. */
+    public void sendSetTileSize(int size) throws IOException {
+        send(Protocol.SETTILE + size);
+    }
+
+    /** Sends {@code SETCODEC{JPG|PNG}} — request a codec change. */
+    public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) throws IOException {
+        send(Protocol.SETCODEC + (codec == dev.remotedesktop.protocol.Command.Codec.JPG
+                ? Protocol.JPG : Protocol.PNG));
+    }
+
     private void send(String command) throws IOException {
         out.write(encoder.encode(command.getBytes(StandardCharsets.US_ASCII)));
         out.flush();

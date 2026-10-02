@@ -1,14 +1,18 @@
 package dev.remotedesktop.client;
 
+import dev.remotedesktop.protocol.Command;
+import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JRadioButtonMenuItem;
 
 /**
  * The client's main menu bar: "File" (Connect, Exit), "Operations"
- * (AUTO, STOP, DUMP), and "View" (incremental paint toggle).
+ * (AUTO, STOP, DUMP), "View" (incremental paint toggle), and "Settings"
+ * (tile size, codec).
  */
 public final class MainMenuBar extends JMenuBar {
 
@@ -16,6 +20,7 @@ public final class MainMenuBar extends JMenuBar {
         add(buildFileMenu(connection));
         add(buildOperationsMenu(connection));
         add(buildViewMenu());
+        add(buildSettingsMenu(connection));
     }
 
     private JMenu buildFileMenu(ClientConnection connection) {
@@ -62,6 +67,37 @@ public final class MainMenuBar extends JMenuBar {
         viewMenu.add(incrementalItem);
 
         return viewMenu;
+    }
+
+    private JMenu buildSettingsMenu(ClientConnection connection) {
+        JMenu settingsMenu = new JMenu("Settings");
+
+        JMenu tileMenu = new JMenu("Tile size");
+        ButtonGroup tileGroup = new ButtonGroup();
+        int[] tileSizes = {16, 64, 256};
+        for (int size : tileSizes) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(size + "x" + size);
+            item.setSelected(size == 256);
+            item.addActionListener(e -> connection.sendSetTileSize(size));
+            tileGroup.add(item);
+            tileMenu.add(item);
+        }
+        settingsMenu.add(tileMenu);
+
+        JMenu codecMenu = new JMenu("Codec");
+        ButtonGroup codecGroup = new ButtonGroup();
+        JRadioButtonMenuItem jpgItem = new JRadioButtonMenuItem("JPEG");
+        jpgItem.setSelected(true);
+        jpgItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.JPG));
+        JRadioButtonMenuItem pngItem = new JRadioButtonMenuItem("PNG");
+        pngItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.PNG));
+        codecGroup.add(jpgItem);
+        codecGroup.add(pngItem);
+        codecMenu.add(jpgItem);
+        codecMenu.add(pngItem);
+        settingsMenu.add(codecMenu);
+
+        return settingsMenu;
     }
 
     private void promptAndConnect(ClientConnection connection) {

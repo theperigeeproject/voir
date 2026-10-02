@@ -132,6 +132,13 @@ public final class ConnectionHandler extends ServerLoopRunner {
             } else {
                 robot.mouseRelease(mask);
             }
+        } else if (command instanceof Command.Scroll s) {
+            robot.mouseWheel(s.amount());
+        } else if (command instanceof Command.SetTileSize t) {
+            memory.getTileSize().set(t.size());
+        } else if (command instanceof Command.SetCodec c) {
+            memory.getCodecType().set(c.codec() == Command.Codec.JPG
+                    ? Protocol.TYPE_JPG : Protocol.TYPE_PNG);
         } else if (command instanceof Command.Key k) {
             switch (k.action()) {
                 case DOWN:
@@ -153,7 +160,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
         try {
             sender.sendResolution(memory.getScreenX().get(), memory.getScreenY().get());
             sender.sendDesktopResolution(memory.getOutputWidth().get(), memory.getOutputHeight().get());
-            sender.sendTileSize(TileGrid.DEFAULT_TILE_SIZE);
+            sender.sendTileSize(memory.getTileSize().get());
             sendFullFrame();
             sender.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
         } catch (IOException e) {
@@ -225,18 +232,20 @@ public final class ConnectionHandler extends ServerLoopRunner {
         int rows = memory.getTileRows().get();
         int outW = memory.getOutputWidth().get();
         int outH = memory.getOutputHeight().get();
+        int tileSize = memory.getTileSize().get();
+        int codecType = memory.getCodecType().get();
         try {
             for (int r = 0; r < rows; r++) {
-                int y = r * TileGrid.DEFAULT_TILE_SIZE;
-                int h = Math.min(TileGrid.DEFAULT_TILE_SIZE, outH - y);
+                int y = r * tileSize;
+                int h = Math.min(tileSize, outH - y);
                 for (int c = 0; c < cols; c++) {
-                    int x = c * TileGrid.DEFAULT_TILE_SIZE;
-                    int w = Math.min(TileGrid.DEFAULT_TILE_SIZE, outW - x);
+                    int x = c * tileSize;
+                    int w = Math.min(tileSize, outW - x);
                     int idx = r * cols + c;
                     if (changed != null && !changed[idx]) {
                         continue;
                     }
-                    sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[idx]);
+                    sender.sendSubImage(x, y, w, h, codecType, buffers[idx]);
                 }
             }
             sender.sendFrameEnd();
@@ -256,14 +265,16 @@ public final class ConnectionHandler extends ServerLoopRunner {
         int rows = memory.getTileRows().get();
         int outW = memory.getOutputWidth().get();
         int outH = memory.getOutputHeight().get();
+        int tileSize = memory.getTileSize().get();
+        int codecType = memory.getCodecType().get();
         try {
             for (int r = 0; r < rows; r++) {
-                int y = r * TileGrid.DEFAULT_TILE_SIZE;
-                int h = Math.min(TileGrid.DEFAULT_TILE_SIZE, outH - y);
+                int y = r * tileSize;
+                int h = Math.min(tileSize, outH - y);
                 for (int c = 0; c < cols; c++) {
-                    int x = c * TileGrid.DEFAULT_TILE_SIZE;
-                    int w = Math.min(TileGrid.DEFAULT_TILE_SIZE, outW - x);
-                    sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[r * cols + c]);
+                    int x = c * tileSize;
+                    int w = Math.min(tileSize, outW - x);
+                    sender.sendSubImage(x, y, w, h, codecType, buffers[r * cols + c]);
                 }
             }
             sender.sendFrameEnd();

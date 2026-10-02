@@ -262,6 +262,42 @@ public final class ClientConnection extends LoopRunner {
         }
     }
 
+    /** Sends a {@code SCRL{amount}} command (mouse wheel scroll). */
+    public void sendScroll(int amount) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendScroll(amount);
+        } catch (IOException e) {
+            closeConnection();
+        }
+    }
+
+    /** Sends a {@code SETTILE{size}} command (request tile size change). */
+    public void sendSetTileSize(int size) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetTileSize(size);
+        } catch (IOException e) {
+            closeConnection();
+        }
+    }
+
+    /** Sends a {@code SETCODEC{codec}} command (request codec change). */
+    public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetCodec(codec);
+        } catch (IOException e) {
+            closeConnection();
+        }
+    }
+
     /** Scales a display-space coordinate to native-space. */
     private int scale(int value, int fromSize, int toSize) {
         if (fromSize <= 0 || toSize <= 0) {

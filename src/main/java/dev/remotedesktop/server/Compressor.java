@@ -1,5 +1,6 @@
 package dev.remotedesktop.server;
 
+import dev.remotedesktop.protocol.Protocol;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -15,14 +16,14 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 
 /**
- * Compresses the latest captured frame into per-tile JPEGs and stores them in
+ * Compresses the latest captured frame into per-tile images and stores them in
  * the output buffers.
  *
- * <p>The frame is scaled, then divided into a {@link TileGrid}. Each tile is
- * compared against the previous frame's tile; only changed tiles are
- * re-encoded, unchanged tiles keep their previous bytes. The per-tile
- * "changed" flag is stored so the sender can use the same-buffer marker for
- * unchanged tiles.</p>
+ * <p>The frame is scaled, then divided into a {@link TileGrid} (tile size
+ * configurable via {@link Memory#getTileSize()}). Each tile is compared
+ * against the previous frame's tile; only changed tiles are re-encoded,
+ * unchanged tiles keep their previous bytes. The codec (JPEG or PNG) is
+ * configurable via {@link Memory#getCodecType()}.</p>
  */
 public final class Compressor extends ServerLoopRunner {
 
@@ -35,6 +36,8 @@ public final class Compressor extends ServerLoopRunner {
     private final ExecutorService pool;
     private TileGrid grid;
     private TileComparator comparator;
+    private int lastTileSize = -1;
+    private int lastCodecType = -1;
 
     public Compressor() {
         this(Runtime.getRuntime().availableProcessors());
@@ -64,15 +67,18 @@ public final class Compressor extends ServerLoopRunner {
         BufferedImage scaled = scaleDown(front, memory.getCompressionScaleDown().get());
         int w = scaled.getWidth();
         int h = scaled.getHeight();
+        int tileSize = memory.getTileSize().get();
+        int codecType = memory.getCodecType().get();
 
-        if (grid == null || !grid.matches(w, h)) {
-            grid = new TileGrid(w, h);
+        if (grid == null || !grid.matches(w, h) || lastTileSize != tileSize) {
+            grid = new TileGrid(w, h, tileSize);
             comparator = new TileComparator(grid, pool);
+            lastTileSize = tileSize;
             lastFrame = null;
         }
 
         boolean[] changed;
-        if (lastFrame != null) {
+        if (lastFrame != null && lastCodecType == codecType) {
             changed = comparator.compare(scaled, lastFrame);
         } else {
             changed = new boolean[grid.tileCount()];
@@ -83,7 +89,7 @@ public final class Compressor extends ServerLoopRunner {
         byte[][] buffers = new byte[grid.tileCount()][];
         for (int i = 0; i < grid.tileCount(); i++) {
             if (changed[i]) {
-                buffers[i] = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get());
+                buffers[i] = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get(), codecType);
             } else {
                 buffers[i] = (previous != null && previous.length == buffers.length) ? previous[i] : null;
             }
@@ -95,13 +101,18 @@ public final class Compressor extends ServerLoopRunner {
         memory.getTileRows().set(grid.rows());
         memory.getOutputWidth().set(w);
         memory.getOutputHeight().set(h);
+        memory.getCodecType().set(codecType);
 
         lastFrame = scaled;
+        lastCodecType = codecType;
         lastCompressedTimestamp = harvestTs;
     }
 
-    private byte[] encodeTile(BufferedImage source, TileGrid.Tile tile, int quality) {
+    private byte[] encodeTile(BufferedImage source, TileGrid.Tile tile, int quality, int codecType) {
         BufferedImage sub = source.getSubimage(tile.fromX, tile.fromY, tile.width(), tile.height());
+        if (codecType == Protocol.TYPE_PNG) {
+            return encodePng(sub);
+        }
         return encodeJpeg(sub, quality);
     }
 
@@ -136,6 +147,16 @@ public final class Compressor extends ServerLoopRunner {
             return baos.toByteArray();
         } catch (IOException e) {
             throw new RuntimeException("JPEG encoding failed", e);
+        }
+    }
+
+    private byte[] encodePng(BufferedImage image) {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", baos);
+            return baos.toByteArray();
+        } catch (IOException e) {
+            throw new RuntimeException("PNG encoding failed", e);
         }
     }
 

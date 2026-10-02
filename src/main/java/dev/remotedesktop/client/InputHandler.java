@@ -7,6 +7,8 @@ import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
 
 /**
  * Registers mouse and key listeners on a {@link ScreenPanel} and forwards
@@ -67,6 +69,13 @@ public final class InputHandler {
 
             @Override
             public void mouseExited(MouseEvent e) {
+            }
+        });
+
+        panel.addMouseWheelListener(new MouseWheelListener() {
+            @Override
+            public void mouseWheelMoved(MouseWheelEvent e) {
+                connection.sendScroll(e.getWheelRotation());
             }
         });
 
