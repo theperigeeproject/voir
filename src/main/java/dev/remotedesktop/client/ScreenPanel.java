@@ -1,5 +1,7 @@
 package dev.remotedesktop.client;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -10,14 +12,17 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 /**
- * Paints the latest composed image from {@link ClientMemory}, scaled to fit.
+ * Paints the latest composed image from {@link ClientMemory}, scaled to fit,
+ * and draws the remote cursor as an X overlay.
  *
- * <p>Also exposes {@link #toImageCoords(Point)} to convert panel coordinates
- * into image (display-space) coordinates, used by the input handler.</p>
+ * <p>The local (native) cursor is left visible; the X marks the remote
+ * pointer's position. Also exposes {@link #toImageCoords(Point)} to convert
+ * panel coordinates into image (display-space) coordinates.</p>
  */
 public final class ScreenPanel extends JPanel {
 
     private static final int REPAINT_INTERVAL_MS = 30;
+    private static final int CURSOR_RADIUS = 8;
 
     private final ClientMemory memory = ClientMemory.getInstance();
 
@@ -28,7 +33,7 @@ public final class ScreenPanel extends JPanel {
 
     public ScreenPanel() {
         setPreferredSize(new Dimension(1024, 768));
-        setBackground(java.awt.Color.BLACK);
+        setBackground(Color.BLACK);
         setFocusable(true);
         setDoubleBuffered(true);
 
@@ -59,6 +64,27 @@ public final class ScreenPanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g2.drawImage(image, offsetX, offsetY, drawW, drawH, null);
+
+        drawCursor(g2, imageW, imageH);
+    }
+
+    /** Draws the remote cursor as an X at its display-space position. */
+    private void drawCursor(Graphics2D g2, int imageW, int imageH) {
+        int nativeW = memory.getNativeWidth().get();
+        int nativeH = memory.getNativeHeight().get();
+        if (nativeW <= 0 || nativeH <= 0) {
+            return;
+        }
+
+        double cx = (double) memory.getCursorX().get() * imageW / nativeW;
+        double cy = (double) memory.getCursorY().get() * imageH / nativeH;
+        int px = (int) Math.round(offsetX + cx * scale);
+        int py = (int) Math.round(offsetY + cy * scale);
+
+        g2.setColor(Color.RED);
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawLine(px - CURSOR_RADIUS, py - CURSOR_RADIUS, px + CURSOR_RADIUS, py + CURSOR_RADIUS);
+        g2.drawLine(px - CURSOR_RADIUS, py + CURSOR_RADIUS, px + CURSOR_RADIUS, py - CURSOR_RADIUS);
     }
 
     /** Converts a panel-space point into image (display-space) coordinates. */

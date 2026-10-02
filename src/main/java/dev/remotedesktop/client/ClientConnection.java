@@ -118,6 +118,8 @@ public final class ClientConnection extends LoopRunner {
         if (message instanceof Message.Resolution r) {
             nativeWidth = r.x();
             nativeHeight = r.y();
+            memory.getNativeWidth().set(r.x());
+            memory.getNativeHeight().set(r.y());
         } else if (message instanceof Message.Desktop d) {
             displayWidth = d.x();
             displayHeight = d.y();

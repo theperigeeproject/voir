@@ -23,6 +23,10 @@ public final class ClientMemory {
     private final AtomicInteger displayWidth = new AtomicInteger(0);
     private final AtomicInteger displayHeight = new AtomicInteger(0);
 
+    /** Native screen resolution (from {@code RES}). */
+    private final AtomicInteger nativeWidth = new AtomicInteger(0);
+    private final AtomicInteger nativeHeight = new AtomicInteger(0);
+
     /** Incremented on each {@code FRM} (frame boundary) message. */
     private final AtomicInteger frameVersion = new AtomicInteger(0);
 
@@ -52,6 +56,14 @@ public final class ClientMemory {
 
     public AtomicInteger getDisplayHeight() {
         return displayHeight;
+    }
+
+    public AtomicInteger getNativeWidth() {
+        return nativeWidth;
+    }
+
+    public AtomicInteger getNativeHeight() {
+        return nativeHeight;
     }
 
     public AtomicInteger getFrameVersion() {

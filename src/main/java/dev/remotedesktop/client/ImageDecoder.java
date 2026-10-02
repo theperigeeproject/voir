@@ -42,14 +42,15 @@ public final class ImageDecoder extends LoopRunner {
 
         if (working == null || working.getWidth() != w || working.getHeight() != h) {
             working = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            lastFrameVersion = memory.getFrameVersion().get();
-            memory.getComposedImage().set(copy(working));
         }
 
-        BufferedImage composed = memory.getComposedImage().get();
-        if (incremental && (composed == null || composed.getWidth() != w || composed.getHeight() != h)) {
-            composed = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            memory.getComposedImage().set(composed);
+        BufferedImage composed = null;
+        if (incremental) {
+            composed = memory.getComposedImage().get();
+            if (composed == null || composed.getWidth() != w || composed.getHeight() != h) {
+                composed = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                memory.getComposedImage().set(composed);
+            }
         }
 
         Message.SubImage tile;
