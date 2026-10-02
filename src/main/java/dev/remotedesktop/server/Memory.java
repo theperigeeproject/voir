@@ -29,6 +29,9 @@ public final class Memory {
     /** Per-tile changed flag: true = changed, false = unchanged. */
     private final AtomicReference<boolean[]> tileChanged = new AtomicReference<>();
 
+    /** Per-tile concrete wire type ({@code TYPE_JPG} or {@code TYPE_PNG}). */
+    private final AtomicReference<int[]> tileTypes = new AtomicReference<>();
+
     /** Tile grid dimensions. */
     private final AtomicInteger tileCols = new AtomicInteger(0);
     private final AtomicInteger tileRows = new AtomicInteger(0);
@@ -42,7 +45,7 @@ public final class Memory {
     /** Tile edge length in pixels. */
     private final AtomicInteger tileSize = new AtomicInteger(256);
 
-    /** Output codec: {@code Protocol.TYPE_JPG} or {@code Protocol.TYPE_PNG}. */
+    /** Output codec mode: {@code TYPE_JPG}, {@code TYPE_PNG}, or {@code TYPE_MIXED}. */
     private final AtomicInteger codecType = new AtomicInteger(0);
 
     /** Scale-down factor as % of original size (1-100). */
@@ -98,6 +101,10 @@ public final class Memory {
 
     public AtomicReference<boolean[]> getTileChanged() {
         return tileChanged;
+    }
+
+    public AtomicReference<int[]> getTileTypes() {
+        return tileTypes;
     }
 
     public AtomicInteger getTileCols() {

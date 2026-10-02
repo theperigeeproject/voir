@@ -88,10 +88,14 @@ public final class ClientSender {
         send(Protocol.SETTILE + size);
     }
 
-    /** Sends {@code SETCODEC{JPG|PNG}} — request a codec change. */
+    /** Sends {@code SETCODEC{JPG|PNG|MIXED}} — request a codec change. */
     public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) throws IOException {
-        send(Protocol.SETCODEC + (codec == dev.remotedesktop.protocol.Command.Codec.JPG
-                ? Protocol.JPG : Protocol.PNG));
+        String name = switch (codec) {
+            case JPG -> Protocol.JPG;
+            case PNG -> Protocol.PNG;
+            case MIXED -> Protocol.MIXED;
+        };
+        send(Protocol.SETCODEC + name);
     }
 
     private void send(String command) throws IOException {

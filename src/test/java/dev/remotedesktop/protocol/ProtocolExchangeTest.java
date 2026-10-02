@@ -84,14 +84,16 @@ class ProtocolExchangeTest {
         clientSender.sendSetTileSize(64);
         clientSender.sendSetCodec(Command.Codec.PNG);
         clientSender.sendSetCodec(Command.Codec.JPG);
+        clientSender.sendSetCodec(Command.Codec.MIXED);
 
         serverReceiver.accept(wire.toByteArray());
 
-        assertEquals(4, commands.size());
+        assertEquals(5, commands.size());
         assertEquals(new Command.Scroll(-3), commands.get(0));
         assertEquals(new Command.SetTileSize(64), commands.get(1));
         assertEquals(new Command.SetCodec(Command.Codec.PNG), commands.get(2));
         assertEquals(new Command.SetCodec(Command.Codec.JPG), commands.get(3));
+        assertEquals(new Command.SetCodec(Command.Codec.MIXED), commands.get(4));
     }
 
     @Test

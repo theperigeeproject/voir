@@ -91,10 +91,14 @@ public final class MainMenuBar extends JMenuBar {
         jpgItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.JPG));
         JRadioButtonMenuItem pngItem = new JRadioButtonMenuItem("PNG");
         pngItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.PNG));
+        JRadioButtonMenuItem mixedItem = new JRadioButtonMenuItem("Mixed");
+        mixedItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.MIXED));
         codecGroup.add(jpgItem);
         codecGroup.add(pngItem);
+        codecGroup.add(mixedItem);
         codecMenu.add(jpgItem);
         codecMenu.add(pngItem);
+        codecMenu.add(mixedItem);
         settingsMenu.add(codecMenu);
 
         return settingsMenu;

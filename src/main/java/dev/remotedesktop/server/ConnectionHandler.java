@@ -137,8 +137,11 @@ public final class ConnectionHandler extends ServerLoopRunner {
         } else if (command instanceof Command.SetTileSize t) {
             memory.getTileSize().set(t.size());
         } else if (command instanceof Command.SetCodec c) {
-            memory.getCodecType().set(c.codec() == Command.Codec.JPG
-                    ? Protocol.TYPE_JPG : Protocol.TYPE_PNG);
+            memory.getCodecType().set(switch (c.codec()) {
+                case JPG -> Protocol.TYPE_JPG;
+                case PNG -> Protocol.TYPE_PNG;
+                case MIXED -> Protocol.TYPE_MIXED;
+            });
         } else if (command instanceof Command.Key k) {
             switch (k.action()) {
                 case DOWN:
@@ -228,12 +231,12 @@ public final class ConnectionHandler extends ServerLoopRunner {
             return;
         }
         boolean[] changed = memory.getTileChanged().get();
+        int[] types = memory.getTileTypes().get();
         int cols = memory.getTileCols().get();
         int rows = memory.getTileRows().get();
         int outW = memory.getOutputWidth().get();
         int outH = memory.getOutputHeight().get();
         int tileSize = memory.getTileSize().get();
-        int codecType = memory.getCodecType().get();
         try {
             for (int r = 0; r < rows; r++) {
                 int y = r * tileSize;
@@ -245,7 +248,8 @@ public final class ConnectionHandler extends ServerLoopRunner {
                     if (changed != null && !changed[idx]) {
                         continue;
                     }
-                    sender.sendSubImage(x, y, w, h, codecType, buffers[idx]);
+                    int type = (types != null && types.length > idx) ? types[idx] : Protocol.TYPE_JPG;
+                    sender.sendSubImage(x, y, w, h, type, buffers[idx]);
                 }
             }
             sender.sendFrameEnd();
@@ -266,7 +270,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
         int outW = memory.getOutputWidth().get();
         int outH = memory.getOutputHeight().get();
         int tileSize = memory.getTileSize().get();
-        int codecType = memory.getCodecType().get();
+        int[] types = memory.getTileTypes().get();
         try {
             for (int r = 0; r < rows; r++) {
                 int y = r * tileSize;
@@ -274,7 +278,9 @@ public final class ConnectionHandler extends ServerLoopRunner {
                 for (int c = 0; c < cols; c++) {
                     int x = c * tileSize;
                     int w = Math.min(tileSize, outW - x);
-                    sender.sendSubImage(x, y, w, h, codecType, buffers[r * cols + c]);
+                    int idx = r * cols + c;
+                    int type = (types != null && types.length > idx) ? types[idx] : Protocol.TYPE_JPG;
+                    sender.sendSubImage(x, y, w, h, type, buffers[idx]);
                 }
             }
             sender.sendFrameEnd();

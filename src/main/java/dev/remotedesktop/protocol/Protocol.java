@@ -38,7 +38,12 @@ public final class Protocol {
     public static final int TYPE_JPG = 0;
     public static final int TYPE_PNG = 1;
 
+    // Codec selection modes (SETCODEC payload). MIXED is a mode, not a wire
+    // type: each tile is encoded as JPG or PNG and sent with that concrete type.
+    public static final int TYPE_MIXED = 2;
+
     // Codec names (SETCODEC payload)
     public static final String JPG = "JPG";
     public static final String PNG = "PNG";
+    public static final String MIXED = "MIXED";
 }

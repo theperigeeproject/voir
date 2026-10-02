@@ -86,16 +86,23 @@ public final class Compressor extends ServerLoopRunner {
         }
 
         byte[][] previous = memory.getTileBuffers().get();
+        int[] previousTypes = memory.getTileTypes().get();
         byte[][] buffers = new byte[grid.tileCount()][];
+        int[] types = new int[grid.tileCount()];
         for (int i = 0; i < grid.tileCount(); i++) {
             if (changed[i]) {
-                buffers[i] = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get(), codecType);
+                EncodedTile encoded = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get(), codecType);
+                buffers[i] = encoded.bytes;
+                types[i] = encoded.type;
             } else {
                 buffers[i] = (previous != null && previous.length == buffers.length) ? previous[i] : null;
+                types[i] = (previousTypes != null && previousTypes.length == types.length)
+                        ? previousTypes[i] : Protocol.TYPE_JPG;
             }
         }
 
         memory.getTileBuffers().set(buffers);
+        memory.getTileTypes().set(types);
         memory.getTileChanged().set(changed);
         memory.getTileCols().set(grid.cols());
         memory.getTileRows().set(grid.rows());
@@ -108,12 +115,31 @@ public final class Compressor extends ServerLoopRunner {
         lastCompressedTimestamp = harvestTs;
     }
 
-    private byte[] encodeTile(BufferedImage source, TileGrid.Tile tile, int quality, int codecType) {
+    private EncodedTile encodeTile(BufferedImage source, TileGrid.Tile tile, int quality, int codecType) {
         BufferedImage sub = source.getSubimage(tile.fromX, tile.fromY, tile.width(), tile.height());
         if (codecType == Protocol.TYPE_PNG) {
-            return encodePng(sub);
+            return new EncodedTile(encodePng(sub), Protocol.TYPE_PNG);
         }
-        return encodeJpeg(sub, quality);
+        if (codecType == Protocol.TYPE_MIXED) {
+            byte[] jpg = encodeJpeg(sub, quality);
+            byte[] png = encodePng(sub);
+            if (png.length < jpg.length) {
+                return new EncodedTile(png, Protocol.TYPE_PNG);
+            }
+            return new EncodedTile(jpg, Protocol.TYPE_JPG);
+        }
+        return new EncodedTile(encodeJpeg(sub, quality), Protocol.TYPE_JPG);
+    }
+
+    /** A tile's encoded bytes plus its concrete wire type. */
+    private static final class EncodedTile {
+        final byte[] bytes;
+        final int type;
+
+        EncodedTile(byte[] bytes, int type) {
+            this.bytes = bytes;
+            this.type = type;
+        }
     }
 
     private BufferedImage scaleDown(BufferedImage source, int scaleDownPercent) {

@@ -29,7 +29,7 @@ public interface Command {
     /** Request a tile size change: {@code SETTILE{size}}. */
     record SetTileSize(int size) implements Command {}
 
-    /** Request a codec change: {@code SETCODEC{JPG|PNG}}. */
+    /** Request a codec change: {@code SETCODEC{JPG|PNG|MIXED}}. */
     record SetCodec(Codec codec) implements Command {}
 
     /** Keyboard event: {@code VKEY}:{@code DOWN}/{@code UP}/{@code PRSS}:{VK}. */
@@ -39,5 +39,5 @@ public interface Command {
 
     enum KeyAction { DOWN, UP, PRESS }
 
-    enum Codec { JPG, PNG }
+    enum Codec { JPG, PNG, MIXED }
 }

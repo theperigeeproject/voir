@@ -117,13 +117,16 @@ public final class ServerReceiver {
     }
 
     private static Command.SetCodec parseSetCodec(String s) {
-        // "SETCODEC{JPG|PNG}"
+        // "SETCODEC{JPG|PNG|MIXED}"
         String codec = s.substring(Protocol.SETCODEC.length());
         if (codec.equals(Protocol.JPG)) {
             return new Command.SetCodec(Command.Codec.JPG);
         }
         if (codec.equals(Protocol.PNG)) {
             return new Command.SetCodec(Command.Codec.PNG);
+        }
+        if (codec.equals(Protocol.MIXED)) {
+            return new Command.SetCodec(Command.Codec.MIXED);
         }
         return null;
     }
