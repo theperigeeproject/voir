@@ -51,6 +51,7 @@ class RoleTransportEndToEndTest {
         sm.getGeneration().set(0);
         sm.getTransmitting().set(false);
         sm.getSkipHarvesting().set(false);
+        sm.getClientConnected().set(false);
         sm.getKillswitch().set(false);
         sm.getMouseX().set(0);
         sm.getMouseY().set(0);

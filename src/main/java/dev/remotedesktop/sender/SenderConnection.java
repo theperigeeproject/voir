@@ -56,7 +56,9 @@ public final class SenderConnection extends SenderLoopRunner {
     @Override
     protected void tick() {
         Transport transport = transportSource.current();
-        if (transport == null || transport.isClosed()) {
+        boolean connected = transport != null && !transport.isClosed();
+        memory.getClientConnected().set(connected);
+        if (!connected) {
             resetSession();
             return;
         }

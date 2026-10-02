@@ -25,6 +25,12 @@ public final class ScreenHarvester extends SenderLoopRunner {
     }
 
     @Override
+    protected boolean shouldSkip() {
+        // No viewer connected → nothing to stream → don't waste cycles capturing.
+        return super.shouldSkip() || !memory.getClientConnected().get();
+    }
+
+    @Override
     protected void tick() {
         BufferedImage frame = robot.createScreenCapture(screen);
         memory.setBack(frame);

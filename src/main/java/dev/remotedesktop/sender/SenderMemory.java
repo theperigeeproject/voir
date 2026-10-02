@@ -55,6 +55,9 @@ public final class SenderMemory {
     /** When true, harvesting/compression is skipped. Off by default. */
     private final AtomicBoolean skipHarvesting = new AtomicBoolean(false);
 
+    /** Whether a viewer is currently connected (drives harvest skipping). */
+    private final AtomicBoolean clientConnected = new AtomicBoolean(false);
+
     /** When true, the sender shuts down. Off by default. */
     private final AtomicBoolean killswitch = new AtomicBoolean(false);
 
@@ -134,6 +137,10 @@ public final class SenderMemory {
 
     public AtomicBoolean getSkipHarvesting() {
         return skipHarvesting;
+    }
+
+    public AtomicBoolean getClientConnected() {
+        return clientConnected;
     }
 
     public AtomicBoolean getKillswitch() {
