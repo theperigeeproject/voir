@@ -28,14 +28,8 @@ public final class Protocol {
     public static final String RES = "RES";
     public static final String DSP = "DSP";
     public static final String SCR = "SCR";
+    public static final String FRM = "FRM";
 
     // Sub-image data types
     public static final int TYPE_JPG = 0;
-
-    /**
-     * Marker sent in the {@code SCR} DATA field when the frame is unchanged
-     * from the previous one ("same buffer"): only the timestamp advances,
-     * the image stays the same.
-     */
-    public static final byte[] SAME_BUFFER = new byte[]{(byte) 0xC0, (byte) 0xFF, (byte) 0xEE};
 }

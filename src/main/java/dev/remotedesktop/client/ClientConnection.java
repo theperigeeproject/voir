@@ -121,15 +121,16 @@ public final class ClientConnection extends LoopRunner {
         } else if (message instanceof Message.Desktop d) {
             displayWidth = d.x();
             displayHeight = d.y();
+            memory.getDisplayWidth().set(d.x());
+            memory.getDisplayHeight().set(d.y());
         } else if (message instanceof Message.SubImage img) {
-            if (!isSameBuffer(img.data())) {
-                memory.getRawImage().set(img.data());
-            }
+            memory.getPendingTiles().add(img);
+        } else if (message instanceof Message.FrameEnd) {
+            memory.getFrameVersion().incrementAndGet();
         } else if (message instanceof Message.Cursor c) {
             memory.getCursorX().set(c.x());
             memory.getCursorY().set(c.y());
         }
-        System.out.println("Received: " + message);
     }
 
     /** Sends a {@code DUMP} command (request a single pack of information). */
@@ -255,20 +256,6 @@ public final class ClientConnection extends LoopRunner {
         } catch (IOException e) {
             closeConnection();
         }
-    }
-
-    /** Whether the given data is the "same buffer" marker. */
-    private static boolean isSameBuffer(byte[] data) {
-        byte[] marker = dev.remotedesktop.protocol.Protocol.SAME_BUFFER;
-        if (data.length != marker.length) {
-            return false;
-        }
-        for (int i = 0; i < marker.length; i++) {
-            if (data[i] != marker[i]) {
-                return false;
-            }
-        }
-        return true;
     }
 
     /** Scales a display-space coordinate to native-space. */

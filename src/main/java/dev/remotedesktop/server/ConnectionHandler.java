@@ -238,6 +238,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
                     sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[idx]);
                 }
             }
+            sender.sendFrameEnd();
             lastSentTimestamp = ts;
         } catch (IOException e) {
             closeClient();
@@ -264,6 +265,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
                     sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[r * cols + c]);
                 }
             }
+            sender.sendFrameEnd();
         } catch (IOException e) {
             closeClient();
         }

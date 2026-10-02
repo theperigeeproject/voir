@@ -1,19 +1,21 @@
 package dev.remotedesktop.client;
 
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 
 /**
- * The client's main menu bar: "File" (Connect, Exit) and "Operations"
- * (AUTO, STOP, DUMP).
+ * The client's main menu bar: "File" (Connect, Exit), "Operations"
+ * (AUTO, STOP, DUMP), and "View" (incremental paint toggle).
  */
 public final class MainMenuBar extends JMenuBar {
 
     public MainMenuBar(ClientConnection connection) {
         add(buildFileMenu(connection));
         add(buildOperationsMenu(connection));
+        add(buildViewMenu());
     }
 
     private JMenu buildFileMenu(ClientConnection connection) {
@@ -48,6 +50,18 @@ public final class MainMenuBar extends JMenuBar {
         opsMenu.add(dumpItem);
 
         return opsMenu;
+    }
+
+    private JMenu buildViewMenu() {
+        JMenu viewMenu = new JMenu("View");
+
+        JCheckBoxMenuItem incrementalItem = new JCheckBoxMenuItem("Paint tiles as they arrive");
+        incrementalItem.setSelected(ClientMemory.getInstance().getIncrementalPaint().get());
+        incrementalItem.addActionListener(e ->
+                ClientMemory.getInstance().getIncrementalPaint().set(incrementalItem.isSelected()));
+        viewMenu.add(incrementalItem);
+
+        return viewMenu;
     }
 
     private void promptAndConnect(ClientConnection connection) {

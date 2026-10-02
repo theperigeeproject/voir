@@ -1,6 +1,7 @@
 package dev.remotedesktop.client;
 
 import dev.remotedesktop.LoopRunner;
+import dev.remotedesktop.protocol.Message;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -8,15 +9,22 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /**
- * Decodes the latest raw JPEG into a {@link BufferedImage} and composes a
- * copy with the cursor drawn on top (cursor drawing is a no-op for now).
+ * Decodes incoming tiles and composites them into the client's canvas.
+ *
+ * <p>The working canvas is persistent: unchanged tiles (not sent by the
+ * server) keep their previous pixels. In incremental mode each decoded tile
+ * is immediately blitted into the composed image; otherwise the composed image
+ * is only published when a full frame boundary ({@code FRM}) arrives.</p>
  */
 public final class ImageDecoder extends LoopRunner {
 
     private final ClientMemory memory = ClientMemory.getInstance();
 
-    /** Reference to the last raw bytes that were decoded. */
-    private byte[] lastDecoded = null;
+    /** Persistent working canvas (accumulates tiles across frames). */
+    private BufferedImage working = null;
+
+    /** The frame version last published to the composed image. */
+    private int lastFrameVersion = 0;
 
     public ImageDecoder() {
         super(50);
@@ -24,38 +32,66 @@ public final class ImageDecoder extends LoopRunner {
 
     @Override
     protected void tick() {
-        byte[] raw = memory.getRawImage().get();
-        if (raw == null || raw == lastDecoded) {
+        int w = memory.getDisplayWidth().get();
+        int h = memory.getDisplayHeight().get();
+        if (w <= 0 || h <= 0) {
             return;
         }
 
-        BufferedImage decoded = decode(raw);
-        if (decoded == null) {
-            return;
+        boolean incremental = memory.getIncrementalPaint().get();
+
+        if (working == null || working.getWidth() != w || working.getHeight() != h) {
+            working = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            lastFrameVersion = memory.getFrameVersion().get();
+            memory.getComposedImage().set(copy(working));
         }
-        memory.getDecodedImage().set(decoded);
 
-        BufferedImage composed = compose(decoded);
-        memory.getComposedImage().set(composed);
+        BufferedImage composed = memory.getComposedImage().get();
+        if (incremental && (composed == null || composed.getWidth() != w || composed.getHeight() != h)) {
+            composed = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+            memory.getComposedImage().set(composed);
+        }
 
-        lastDecoded = raw;
+        Message.SubImage tile;
+        while ((tile = memory.getPendingTiles().poll()) != null) {
+            BufferedImage decoded = decode(tile.data());
+            if (decoded == null) {
+                continue;
+            }
+            blit(working, decoded, tile.x(), tile.y());
+            if (incremental && composed != null) {
+                blit(composed, decoded, tile.x(), tile.y());
+            }
+        }
+
+        if (!incremental) {
+            int version = memory.getFrameVersion().get();
+            if (version != lastFrameVersion) {
+                memory.getComposedImage().set(copy(working));
+                lastFrameVersion = version;
+            }
+        }
     }
 
-    private BufferedImage decode(byte[] raw) {
+    private static BufferedImage decode(byte[] raw) {
         try {
             return ImageIO.read(new ByteArrayInputStream(raw));
         } catch (IOException e) {
-            handleException(e);
             return null;
         }
     }
 
-    private BufferedImage compose(BufferedImage source) {
+    private static void blit(BufferedImage target, BufferedImage tile, int x, int y) {
+        Graphics2D g = target.createGraphics();
+        g.drawImage(tile, x, y, null);
+        g.dispose();
+    }
+
+    private static BufferedImage copy(BufferedImage source) {
         BufferedImage copy = new BufferedImage(
                 source.getWidth(), source.getHeight(), source.getType());
         Graphics2D g = copy.createGraphics();
         g.drawImage(source, 0, 0, null);
-        // Cursor drawing goes here (no-op for now).
         g.dispose();
         return copy;
     }

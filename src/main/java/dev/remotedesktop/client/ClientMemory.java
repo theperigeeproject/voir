@@ -1,24 +1,39 @@
 package dev.remotedesktop.client;
 
+import dev.remotedesktop.protocol.Message;
 import java.awt.image.BufferedImage;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Singleton holding the client-side received image buffers.
+ * Singleton holding the client-side received image state.
+ *
+ * <p>The server streams tiles (changed tiles only); the client accumulates
+ * them into a persistent canvas so unchanged tiles retain their previous
+ * pixels. A frame-boundary counter ({@code FRM}) lets the decoder publish a
+ * complete frame, or paint tiles incrementally as they arrive.</p>
  */
 public final class ClientMemory {
 
     private static final ClientMemory INSTANCE = new ClientMemory();
 
-    /** Raw JPEG bytes received from the server. */
-    private final AtomicReference<byte[]> rawImage = new AtomicReference<>();
+    /** Displayed desktop image resolution (from {@code DSP}). */
+    private final AtomicInteger displayWidth = new AtomicInteger(0);
+    private final AtomicInteger displayHeight = new AtomicInteger(0);
 
-    /** Decoded image (JPEG -> BufferedImage). */
-    private final AtomicReference<BufferedImage> decodedImage = new AtomicReference<>();
+    /** Incremented on each {@code FRM} (frame boundary) message. */
+    private final AtomicInteger frameVersion = new AtomicInteger(0);
 
-    /** Composed image with cursor drawn on top. */
+    /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
+    private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
+
+    /** The composed image painted by the UI. */
     private final AtomicReference<BufferedImage> composedImage = new AtomicReference<>();
+
+    /** Tiles received but not yet decoded. */
+    private final ConcurrentLinkedQueue<Message.SubImage> pendingTiles = new ConcurrentLinkedQueue<>();
 
     /** Cursor position (native coordinates). */
     private final AtomicInteger cursorX = new AtomicInteger(0);
@@ -31,16 +46,28 @@ public final class ClientMemory {
         return INSTANCE;
     }
 
-    public AtomicReference<byte[]> getRawImage() {
-        return rawImage;
+    public AtomicInteger getDisplayWidth() {
+        return displayWidth;
     }
 
-    public AtomicReference<BufferedImage> getDecodedImage() {
-        return decodedImage;
+    public AtomicInteger getDisplayHeight() {
+        return displayHeight;
+    }
+
+    public AtomicInteger getFrameVersion() {
+        return frameVersion;
+    }
+
+    public AtomicBoolean getIncrementalPaint() {
+        return incrementalPaint;
     }
 
     public AtomicReference<BufferedImage> getComposedImage() {
         return composedImage;
+    }
+
+    public ConcurrentLinkedQueue<Message.SubImage> getPendingTiles() {
+        return pendingTiles;
     }
 
     public AtomicInteger getCursorX() {

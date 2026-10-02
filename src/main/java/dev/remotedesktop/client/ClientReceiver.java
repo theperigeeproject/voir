@@ -58,6 +58,8 @@ public final class ClientReceiver {
             }
             case Protocol.SCR:
                 return parseSubImage(payload);
+            case Protocol.FRM:
+                return new Message.FrameEnd();
             default:
                 return null;
         }

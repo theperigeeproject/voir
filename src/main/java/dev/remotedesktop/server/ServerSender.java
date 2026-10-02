@@ -33,6 +33,11 @@ public final class ServerSender {
         send(Protocol.DSP + x + ":" + y);
     }
 
+    /** Sends {@code FRM} — frame boundary marker. */
+    public void sendFrameEnd() throws IOException {
+        send(Protocol.FRM);
+    }
+
     /** Sends {@code SCR{X}:{Y}:{W}:{H}:{T}:{DATA}}. */
     public void sendSubImage(int x, int y, int w, int h, int type, byte[] data) throws IOException {
         String header = Protocol.SCR + x + ":" + y + ":" + w + ":" + h + ":" + type + ":";

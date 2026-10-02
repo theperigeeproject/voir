@@ -16,4 +16,7 @@ public interface Message {
 
     /** Desktop (sub)image: {@code SCR{X}:{Y}:{W}:{H}:{T}:{DATA}}. */
     record SubImage(int x, int y, int w, int h, int type, byte[] data) implements Message {}
+
+    /** Frame boundary: {@code FRM} — marks the end of a frame's tiles. */
+    record FrameEnd() implements Message {}
 }
