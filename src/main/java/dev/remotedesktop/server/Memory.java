@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Singleton holding the screenshot buffers, output buffer, and harvesting controls.
+ * Singleton holding the screenshot buffers, tile output buffers, and harvesting controls.
  *
  * <p>Double-buffered ping-pong: two holders alternate roles. The harvester
  * writes to the back buffer, then swaps; consumers always read the front
@@ -23,8 +23,15 @@ public final class Memory {
     /** 0 = bufferA is front, 1 = bufferB is front. */
     private final AtomicInteger frontIndex = new AtomicInteger(0);
 
-    /** Output buffer: JPEG bytes ready to be sent to clients. */
-    private final AtomicReference<byte[]> outputBuffer = new AtomicReference<>();
+    /** Per-tile JPEG bytes (row-major), ready to be sent to clients. */
+    private final AtomicReference<byte[][]> tileBuffers = new AtomicReference<>();
+
+    /** Per-tile changed flag: true = changed, false = unchanged. */
+    private final AtomicReference<boolean[]> tileChanged = new AtomicReference<>();
+
+    /** Tile grid dimensions. */
+    private final AtomicInteger tileCols = new AtomicInteger(0);
+    private final AtomicInteger tileRows = new AtomicInteger(0);
 
     /** Timestamp (millis) of the last captured frame. */
     private final AtomicLong harvestTimestamp = new AtomicLong(0);
@@ -48,9 +55,6 @@ public final class Memory {
     /** Dimensions of the scaled-down output image. */
     private final AtomicInteger outputWidth = new AtomicInteger(0);
     private final AtomicInteger outputHeight = new AtomicInteger(0);
-
-    /** Whether the latest captured frame is identical to the previous one. */
-    private final AtomicBoolean sameBuffer = new AtomicBoolean(false);
 
     /** Mouse position. */
     private final AtomicInteger mouseX = new AtomicInteger(0);
@@ -82,8 +86,20 @@ public final class Memory {
         frontIndex.set(frontIndex.get() == 0 ? 1 : 0);
     }
 
-    public AtomicReference<byte[]> getOutputBuffer() {
-        return outputBuffer;
+    public AtomicReference<byte[][]> getTileBuffers() {
+        return tileBuffers;
+    }
+
+    public AtomicReference<boolean[]> getTileChanged() {
+        return tileChanged;
+    }
+
+    public AtomicInteger getTileCols() {
+        return tileCols;
+    }
+
+    public AtomicInteger getTileRows() {
+        return tileRows;
     }
 
     public AtomicLong getHarvestTimestamp() {
@@ -128,9 +144,5 @@ public final class Memory {
 
     public AtomicInteger getOutputHeight() {
         return outputHeight;
-    }
-
-    public AtomicBoolean getSameBuffer() {
-        return sameBuffer;
     }
 }

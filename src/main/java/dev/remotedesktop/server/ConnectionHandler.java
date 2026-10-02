@@ -1,6 +1,7 @@
 package dev.remotedesktop.server;
 
 import dev.remotedesktop.protocol.Command;
+import dev.remotedesktop.protocol.Protocol;
 import java.awt.Robot;
 import java.awt.event.InputEvent;
 import java.io.IOException;
@@ -152,7 +153,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
         try {
             sender.sendResolution(memory.getScreenX().get(), memory.getScreenY().get());
             sender.sendDesktopResolution(memory.getOutputWidth().get(), memory.getOutputHeight().get());
-            sendLatestFrame();
+            sendFullFrame();
             sender.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
         } catch (IOException e) {
             closeClient();
@@ -204,25 +205,65 @@ public final class ConnectionHandler extends ServerLoopRunner {
         }
     }
 
+    /**
+     * Sends only the tiles that changed since the last frame (dirty-rectangle
+     * streaming). Unchanged tiles are omitted entirely; the client retains its
+     * previous tile data for those regions.
+     */
     private void sendLatestFrame() {
         long ts = memory.getHarvestTimestamp().get();
         if (ts == lastSentTimestamp) {
             return;
         }
+        byte[][] buffers = memory.getTileBuffers().get();
+        if (buffers == null) {
+            return;
+        }
+        boolean[] changed = memory.getTileChanged().get();
+        int cols = memory.getTileCols().get();
+        int rows = memory.getTileRows().get();
+        int outW = memory.getOutputWidth().get();
+        int outH = memory.getOutputHeight().get();
         try {
-            if (memory.getSameBuffer().get()) {
-                sender.sendSubImage(0, 0, memory.getOutputWidth().get(), memory.getOutputHeight().get(),
-                        dev.remotedesktop.protocol.Protocol.TYPE_JPG,
-                        dev.remotedesktop.protocol.Protocol.SAME_BUFFER);
-            } else {
-                byte[] jpg = memory.getOutputBuffer().get();
-                if (jpg == null) {
-                    return;
+            for (int r = 0; r < rows; r++) {
+                int y = r * TileGrid.DEFAULT_TILE_SIZE;
+                int h = Math.min(TileGrid.DEFAULT_TILE_SIZE, outH - y);
+                for (int c = 0; c < cols; c++) {
+                    int x = c * TileGrid.DEFAULT_TILE_SIZE;
+                    int w = Math.min(TileGrid.DEFAULT_TILE_SIZE, outW - x);
+                    int idx = r * cols + c;
+                    if (changed != null && !changed[idx]) {
+                        continue;
+                    }
+                    sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[idx]);
                 }
-                sender.sendSubImage(0, 0, memory.getOutputWidth().get(), memory.getOutputHeight().get(),
-                        dev.remotedesktop.protocol.Protocol.TYPE_JPG, jpg);
             }
             lastSentTimestamp = ts;
+        } catch (IOException e) {
+            closeClient();
+        }
+    }
+
+    /** Sends every tile regardless of change state (full frame). */
+    private void sendFullFrame() {
+        byte[][] buffers = memory.getTileBuffers().get();
+        if (buffers == null) {
+            return;
+        }
+        int cols = memory.getTileCols().get();
+        int rows = memory.getTileRows().get();
+        int outW = memory.getOutputWidth().get();
+        int outH = memory.getOutputHeight().get();
+        try {
+            for (int r = 0; r < rows; r++) {
+                int y = r * TileGrid.DEFAULT_TILE_SIZE;
+                int h = Math.min(TileGrid.DEFAULT_TILE_SIZE, outH - y);
+                for (int c = 0; c < cols; c++) {
+                    int x = c * TileGrid.DEFAULT_TILE_SIZE;
+                    int w = Math.min(TileGrid.DEFAULT_TILE_SIZE, outW - x);
+                    sender.sendSubImage(x, y, w, h, Protocol.TYPE_JPG, buffers[r * cols + c]);
+                }
+            }
         } catch (IOException e) {
             closeClient();
         }

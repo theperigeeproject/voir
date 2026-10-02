@@ -1,9 +1,13 @@
 package dev.remotedesktop.server;
 
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
@@ -11,25 +15,38 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 
 /**
- * Compresses the latest captured frame into a JPEG and stores it in the
- * output buffer.
+ * Compresses the latest captured frame into per-tile JPEGs and stores them in
+ * the output buffers.
  *
- * <p>If the newly captured frame is pixel-identical to the previous one, no
- * re-encoding is done: {@link Memory#getSameBuffer()} is set to true and the
- * previous output buffer is kept.</p>
+ * <p>The frame is scaled, then divided into a {@link TileGrid}. Each tile is
+ * compared against the previous frame's tile; only changed tiles are
+ * re-encoded, unchanged tiles keep their previous bytes. The per-tile
+ * "changed" flag is stored so the sender can use the same-buffer marker for
+ * unchanged tiles.</p>
  */
 public final class Compressor extends ServerLoopRunner {
 
     /** Timestamp of the last frame that was compressed. */
     private long lastCompressedTimestamp = 0;
 
-    /** The last frame that was encoded (used for change detection). */
+    /** The last scaled frame that was encoded (used for change detection). */
     private BufferedImage lastFrame = null;
 
-    private final BufferedImageComparator comparator = new BufferedImageComparator();
+    private final ExecutorService pool;
+    private TileGrid grid;
+    private TileComparator comparator;
 
     public Compressor() {
+        this(Runtime.getRuntime().availableProcessors());
+    }
+
+    public Compressor(int threads) {
         super(150);
+        this.pool = Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "tile-compare");
+            t.setDaemon(true);
+            return t;
+        });
     }
 
     @Override
@@ -44,21 +61,48 @@ public final class Compressor extends ServerLoopRunner {
             return;
         }
 
-        if (lastFrame != null && comparator.compare(front, lastFrame) == 0) {
-            memory.getSameBuffer().set(true);
-            lastCompressedTimestamp = harvestTs;
-            return;
+        BufferedImage scaled = scaleDown(front, memory.getCompressionScaleDown().get());
+        int w = scaled.getWidth();
+        int h = scaled.getHeight();
+
+        if (grid == null || !grid.matches(w, h)) {
+            grid = new TileGrid(w, h);
+            comparator = new TileComparator(grid, pool);
+            lastFrame = null;
         }
 
-        BufferedImage toEncode = scaleDown(front, memory.getCompressionScaleDown().get());
-        byte[] jpg = encodeJpeg(toEncode, memory.getCompressionQuality().get());
-        memory.getOutputBuffer().set(jpg);
-        memory.getOutputWidth().set(toEncode.getWidth());
-        memory.getOutputHeight().set(toEncode.getHeight());
-        memory.getSameBuffer().set(false);
-        lastFrame = front;
+        boolean[] changed;
+        if (lastFrame != null) {
+            changed = comparator.compare(scaled, lastFrame);
+        } else {
+            changed = new boolean[grid.tileCount()];
+            Arrays.fill(changed, true);
+        }
 
+        byte[][] previous = memory.getTileBuffers().get();
+        byte[][] buffers = new byte[grid.tileCount()][];
+        for (int i = 0; i < grid.tileCount(); i++) {
+            if (changed[i]) {
+                buffers[i] = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get());
+            } else {
+                buffers[i] = (previous != null && previous.length == buffers.length) ? previous[i] : null;
+            }
+        }
+
+        memory.getTileBuffers().set(buffers);
+        memory.getTileChanged().set(changed);
+        memory.getTileCols().set(grid.cols());
+        memory.getTileRows().set(grid.rows());
+        memory.getOutputWidth().set(w);
+        memory.getOutputHeight().set(h);
+
+        lastFrame = scaled;
         lastCompressedTimestamp = harvestTs;
+    }
+
+    private byte[] encodeTile(BufferedImage source, TileGrid.Tile tile, int quality) {
+        BufferedImage sub = source.getSubimage(tile.fromX, tile.fromY, tile.width(), tile.height());
+        return encodeJpeg(sub, quality);
     }
 
     private BufferedImage scaleDown(BufferedImage source, int scaleDownPercent) {
@@ -69,6 +113,8 @@ public final class Compressor extends ServerLoopRunner {
         int h = Math.max(1, source.getHeight() * scaleDownPercent / 100);
         BufferedImage scaled = new BufferedImage(w, h, source.getType());
         Graphics2D g = scaled.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         g.drawImage(source, 0, 0, w, h, null);
         g.dispose();
         return scaled;
