@@ -2,12 +2,11 @@ package dev.remotedesktop.protocol;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 
-import dev.remotedesktop.client.ClientReceiver;
-import dev.remotedesktop.client.ClientSender;
-import dev.remotedesktop.server.ServerReceiver;
-import dev.remotedesktop.server.ServerSender;
+import dev.remotedesktop.host.HostReceiver;
+import dev.remotedesktop.host.HostSender;
+import dev.remotedesktop.viewer.ViewerReceiver;
+import dev.remotedesktop.viewer.ViewerSender;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -16,23 +15,26 @@ import org.junit.jupiter.api.Test;
 
 /**
  * End-to-end protocol exchange using in-memory byte streams (no real TCP).
+ *
+ * <p>Viewer → host commands use {@link ViewerSender}/{@link HostReceiver};
+ * host → viewer messages use {@link HostSender}/{@link ViewerReceiver}.</p>
  */
 class ProtocolExchangeTest {
 
     @Test
-    void clientCommandsReachServerReceiver() throws IOException {
+    void viewerCommandsReachHostReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        ClientSender clientSender = new ClientSender(wire);
+        ViewerSender viewerSender = new ViewerSender(wire);
 
-        ServerReceiver serverReceiver = new ServerReceiver();
+        HostReceiver hostReceiver = new HostReceiver();
         List<Command> commands = new ArrayList<>();
-        serverReceiver.setCommandDispatcher(commands::add);
+        hostReceiver.setCommandDispatcher(commands::add);
 
-        clientSender.sendDump();
-        clientSender.sendAuto();
-        clientSender.sendStop();
+        viewerSender.sendDump();
+        viewerSender.sendAuto();
+        viewerSender.sendStop();
 
-        serverReceiver.accept(wire.toByteArray());
+        hostReceiver.accept(wire.toByteArray());
 
         assertEquals(3, commands.size());
         assertEquals(new Command.Dump(), commands.get(0));
@@ -43,22 +45,22 @@ class ProtocolExchangeTest {
     @Test
     void inputCommandsRoundTrip() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        ClientSender clientSender = new ClientSender(wire);
+        ViewerSender viewerSender = new ViewerSender(wire);
 
-        ServerReceiver serverReceiver = new ServerReceiver();
+        HostReceiver hostReceiver = new HostReceiver();
         List<Command> commands = new ArrayList<>();
-        serverReceiver.setCommandDispatcher(commands::add);
+        hostReceiver.setCommandDispatcher(commands::add);
 
-        clientSender.sendMove(100, 200);
-        clientSender.sendLeftDown();
-        clientSender.sendLeftUp();
-        clientSender.sendRightDown();
-        clientSender.sendRightUp();
-        clientSender.sendKeyDown(65);
-        clientSender.sendKeyUp(65);
-        clientSender.sendKeyPress(66);
+        viewerSender.sendMove(100, 200);
+        viewerSender.sendLeftDown();
+        viewerSender.sendLeftUp();
+        viewerSender.sendRightDown();
+        viewerSender.sendRightUp();
+        viewerSender.sendKeyDown(65);
+        viewerSender.sendKeyUp(65);
+        viewerSender.sendKeyPress(66);
 
-        serverReceiver.accept(wire.toByteArray());
+        hostReceiver.accept(wire.toByteArray());
 
         assertEquals(8, commands.size());
         assertEquals(new Command.Move(100, 200), commands.get(0));
@@ -74,19 +76,19 @@ class ProtocolExchangeTest {
     @Test
     void scrollAndSettingsCommandsRoundTrip() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        ClientSender clientSender = new ClientSender(wire);
+        ViewerSender viewerSender = new ViewerSender(wire);
 
-        ServerReceiver serverReceiver = new ServerReceiver();
+        HostReceiver hostReceiver = new HostReceiver();
         List<Command> commands = new ArrayList<>();
-        serverReceiver.setCommandDispatcher(commands::add);
+        hostReceiver.setCommandDispatcher(commands::add);
 
-        clientSender.sendScroll(-3);
-        clientSender.sendSetTileSize(64);
-        clientSender.sendSetCodec(Command.Codec.PNG);
-        clientSender.sendSetCodec(Command.Codec.JPG);
-        clientSender.sendSetCodec(Command.Codec.MIXED);
+        viewerSender.sendScroll(-3);
+        viewerSender.sendSetTileSize(64);
+        viewerSender.sendSetCodec(Command.Codec.PNG);
+        viewerSender.sendSetCodec(Command.Codec.JPG);
+        viewerSender.sendSetCodec(Command.Codec.MIXED);
 
-        serverReceiver.accept(wire.toByteArray());
+        hostReceiver.accept(wire.toByteArray());
 
         assertEquals(5, commands.size());
         assertEquals(new Command.Scroll(-3), commands.get(0));
@@ -97,19 +99,19 @@ class ProtocolExchangeTest {
     }
 
     @Test
-    void serverMessagesReachClientReceiver() throws IOException {
+    void hostMessagesReachViewerReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        ServerSender serverSender = new ServerSender(wire);
+        HostSender hostSender = new HostSender(wire);
 
-        ClientReceiver clientReceiver = new ClientReceiver();
+        ViewerReceiver viewerReceiver = new ViewerReceiver();
         List<Message> messages = new ArrayList<>();
-        clientReceiver.setMessageDispatcher(messages::add);
+        viewerReceiver.setMessageDispatcher(messages::add);
 
-        serverSender.sendCursor(10, 20);
-        serverSender.sendResolution(1920, 1080);
-        serverSender.sendDesktopResolution(1280, 720);
+        hostSender.sendCursor(10, 20);
+        hostSender.sendResolution(1920, 1080);
+        hostSender.sendDesktopResolution(1280, 720);
 
-        clientReceiver.accept(wire.toByteArray());
+        viewerReceiver.accept(wire.toByteArray());
 
         assertEquals(3, messages.size());
 
@@ -129,20 +131,20 @@ class ProtocolExchangeTest {
     @Test
     void subImageRoundTripsWithBinaryData() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        ServerSender serverSender = new ServerSender(wire);
+        HostSender hostSender = new HostSender(wire);
 
-        ClientReceiver clientReceiver = new ClientReceiver();
+        ViewerReceiver viewerReceiver = new ViewerReceiver();
         List<Message> messages = new ArrayList<>();
-        clientReceiver.setMessageDispatcher(messages::add);
+        viewerReceiver.setMessageDispatcher(messages::add);
 
         byte[] jpeg = new byte[256];
         for (int i = 0; i < jpeg.length; i++) {
             jpeg[i] = (byte) (i - 128);
         }
 
-        serverSender.sendSubImage(100, 50, 320, 240, Protocol.TYPE_JPG, jpeg);
+        hostSender.sendSubImage(100, 50, 320, 240, Protocol.TYPE_JPG, jpeg);
 
-        clientReceiver.accept(wire.toByteArray());
+        viewerReceiver.accept(wire.toByteArray());
 
         assertEquals(1, messages.size());
         Message.SubImage scr = (Message.SubImage) messages.get(0);
@@ -158,12 +160,12 @@ class ProtocolExchangeTest {
     void unknownMessageIsIgnored() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         FrameEncoder encoder = new FrameEncoder();
-        ClientReceiver clientReceiver = new ClientReceiver();
+        ViewerReceiver viewerReceiver = new ViewerReceiver();
         List<Message> messages = new ArrayList<>();
-        clientReceiver.setMessageDispatcher(messages::add);
+        viewerReceiver.setMessageDispatcher(messages::add);
 
         wire.write(encoder.encode("XYZ:1:2".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
-        clientReceiver.accept(wire.toByteArray());
+        viewerReceiver.accept(wire.toByteArray());
 
         assertEquals(0, messages.size());
     }
@@ -172,12 +174,12 @@ class ProtocolExchangeTest {
     void malformedSubImageIsIgnored() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         FrameEncoder encoder = new FrameEncoder();
-        ClientReceiver clientReceiver = new ClientReceiver();
+        ViewerReceiver viewerReceiver = new ViewerReceiver();
         List<Message> messages = new ArrayList<>();
-        clientReceiver.setMessageDispatcher(messages::add);
+        viewerReceiver.setMessageDispatcher(messages::add);
 
         wire.write(encoder.encode("SCR:not:numbers:here".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
-        clientReceiver.accept(wire.toByteArray());
+        viewerReceiver.accept(wire.toByteArray());
 
         assertEquals(0, messages.size());
     }

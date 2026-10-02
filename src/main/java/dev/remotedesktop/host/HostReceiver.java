@@ -1,0 +1,160 @@
+package dev.remotedesktop.host;
+
+import dev.remotedesktop.protocol.Command;
+import dev.remotedesktop.protocol.FrameBuffer;
+import dev.remotedesktop.protocol.Protocol;
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+
+/**
+ * Receives viewer-to-host commands and dispatches parsed {@link Command}s.
+ */
+public final class HostReceiver {
+
+    private final FrameBuffer buffer = new FrameBuffer();
+
+    /** Receives each parsed command. Dummy by default. */
+    private Consumer<Command> commandDispatcher = c -> {};
+
+    public HostReceiver() {
+        buffer.setFrameDispatcher(this::onFrame);
+    }
+
+    public void setCommandDispatcher(Consumer<Command> commandDispatcher) {
+        this.commandDispatcher = commandDispatcher;
+    }
+
+    /** Appends incoming bytes and dispatches any complete commands. */
+    public void accept(byte[] incoming) {
+        buffer.accept(incoming);
+    }
+
+    private void onFrame(byte[] payload) {
+        Command cmd = parse(new String(payload, StandardCharsets.US_ASCII));
+        if (cmd != null) {
+            commandDispatcher.accept(cmd);
+        }
+    }
+
+    private static Command parse(String s) {
+        if (s.equals(Protocol.DUMP)) {
+            return new Command.Dump();
+        }
+        if (s.equals(Protocol.AUTO)) {
+            return new Command.Auto();
+        }
+        if (s.equals(Protocol.STOP)) {
+            return new Command.Stop();
+        }
+        if (s.equals(Protocol.NOOP)) {
+            return new Command.Noop();
+        }
+        if (s.startsWith(Protocol.MOVE)) {
+            return parseMove(s);
+        }
+        if (s.startsWith(Protocol.LEFT)) {
+            return parseMouseButton(s, Command.Button.LEFT);
+        }
+        if (s.startsWith(Protocol.RGHT)) {
+            return parseMouseButton(s, Command.Button.RIGHT);
+        }
+        if (s.startsWith(Protocol.VKEY)) {
+            return parseKey(s);
+        }
+        if (s.startsWith(Protocol.SCRL)) {
+            return parseScroll(s);
+        }
+        if (s.startsWith(Protocol.SETTILE)) {
+            return parseSetTileSize(s);
+        }
+        if (s.startsWith(Protocol.SETCODEC)) {
+            return parseSetCodec(s);
+        }
+        return null;
+    }
+
+    private static Command.Move parseMove(String s) {
+        // "MOVE{X}:{Y}"
+        String[] parts = s.substring(Protocol.MOVE.length()).split(":");
+        if (parts.length != 2) {
+            return null;
+        }
+        try {
+            return new Command.Move(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.MouseButton parseMouseButton(String s, Command.Button button) {
+        // "{LEFT|RGHT}:{DOWN|UP}"
+        String suffix = s.substring(Protocol.LEFT.length());
+        if (suffix.equals(":" + Protocol.DOWN)) {
+            return new Command.MouseButton(button, true);
+        }
+        if (suffix.equals(":" + Protocol.UP)) {
+            return new Command.MouseButton(button, false);
+        }
+        return null;
+    }
+
+    private static Command.Scroll parseScroll(String s) {
+        // "SCRL{amount}"
+        try {
+            return new Command.Scroll(Integer.parseInt(s.substring(Protocol.SCRL.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetTileSize parseSetTileSize(String s) {
+        // "SETTILE{size}"
+        try {
+            return new Command.SetTileSize(Integer.parseInt(s.substring(Protocol.SETTILE.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetCodec parseSetCodec(String s) {
+        // "SETCODEC{JPG|PNG|MIXED}"
+        String codec = s.substring(Protocol.SETCODEC.length());
+        if (codec.equals(Protocol.JPG)) {
+            return new Command.SetCodec(Command.Codec.JPG);
+        }
+        if (codec.equals(Protocol.PNG)) {
+            return new Command.SetCodec(Command.Codec.PNG);
+        }
+        if (codec.equals(Protocol.MIXED)) {
+            return new Command.SetCodec(Command.Codec.MIXED);
+        }
+        return null;
+    }
+
+    private static Command.Key parseKey(String s) {
+        // "VKEY:{DOWN|UP|PRSS}:{VK}"
+        String[] parts = s.substring(Protocol.VKEY.length() + 1).split(":");
+        if (parts.length != 2) {
+            return null;
+        }
+        Command.KeyAction action;
+        switch (parts[0]) {
+            case Protocol.DOWN:
+                action = Command.KeyAction.DOWN;
+                break;
+            case Protocol.UP:
+                action = Command.KeyAction.UP;
+                break;
+            case Protocol.PRSS:
+                action = Command.KeyAction.PRESS;
+                break;
+            default:
+                return null;
+        }
+        try {
+            return new Command.Key(action, Integer.parseInt(parts[1]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}

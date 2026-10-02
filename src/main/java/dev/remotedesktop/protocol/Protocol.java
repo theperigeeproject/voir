@@ -1,14 +1,14 @@
 package dev.remotedesktop.protocol;
 
 /**
- * Wire protocol constants shared by client and server.
+ * Wire protocol constants shared by host and viewer.
  */
 public final class Protocol {
 
     private Protocol() {
     }
 
-    // Client -> Server commands
+    // Viewer -> Host commands
     public static final String DUMP = "DUMP";
     public static final String AUTO = "AUTO";
     public static final String STOP = "STOP";
@@ -26,7 +26,7 @@ public final class Protocol {
     public static final String UP = "UP";
     public static final String PRSS = "PRSS";
 
-    // Server -> Client messages
+    // Host -> Viewer messages
     public static final String CUR = "CUR";
     public static final String RES = "RES";
     public static final String DSP = "DSP";

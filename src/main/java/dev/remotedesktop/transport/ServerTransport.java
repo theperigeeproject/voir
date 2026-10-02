@@ -1,0 +1,57 @@
+package dev.remotedesktop.transport;
+
+import dev.remotedesktop.LoopRunner;
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.Socket;
+
+/**
+ * Transport role: server. Listens on a port and maintains a single active
+ * {@link Transport} at a time.
+ *
+ * <p>This is purely about who listens. It does not know whether the peer is a
+ * host or a viewer — that is decided by the functional role consuming
+ * {@link #current()}.</p>
+ */
+public final class ServerTransport extends LoopRunner implements TransportSource {
+
+    public static final int DEFAULT_PORT = 5069;
+
+    private final ServerSocket serverSocket;
+    private volatile Transport current;
+
+    public ServerTransport() {
+        this(DEFAULT_PORT);
+    }
+
+    public ServerTransport(int port) {
+        super(50);
+        try {
+            this.serverSocket = new ServerSocket(port);
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to open server socket on port " + port, e);
+        }
+    }
+
+    @Override
+    protected void tick() {
+        if (current != null) {
+            if (!current.isClosed()) {
+                return; // Still serving an active connection.
+            }
+            current = null; // Peer dropped; accept a new one.
+        }
+        try {
+            Socket socket = serverSocket.accept();
+            current = new Transport(socket);
+            System.out.println("Peer connected: " + current.remoteAddress());
+        } catch (IOException e) {
+            handleException(e);
+        }
+    }
+
+    @Override
+    public Transport current() {
+        return current;
+    }
+}

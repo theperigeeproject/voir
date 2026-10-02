@@ -1,9 +1,13 @@
 package dev.remotedesktop;
 
 /**
- * Entry point dispatching between server and client modes.
+ * Entry point dispatching between the two functional roles: host and viewer.
  *
- * <p>Usage: {@code -server} or {@code -client}.</p>
+ * <p>Usage: {@code -host} or {@code -viewer}.</p>
+ *
+ * <p>Functional roles are independent of transport roles (server/client). By
+ * default the host listens (server transport) and the viewer dials (client
+ * transport), but each role is transport-agnostic internally.</p>
  */
 public class Main {
 
@@ -14,11 +18,11 @@ public class Main {
         }
 
         switch (args[0]) {
-            case "-server":
-                dev.remotedesktop.server.Main.main(args);
+            case "-host":
+                dev.remotedesktop.host.Main.main(args);
                 break;
-            case "-client":
-                dev.remotedesktop.client.Main.main(args);
+            case "-viewer":
+                dev.remotedesktop.viewer.Main.main(args);
                 break;
             default:
                 printUsage();
@@ -26,6 +30,6 @@ public class Main {
     }
 
     private static void printUsage() {
-        System.out.println("Usage: java -jar voir.jar <-server|-client>");
+        System.out.println("Usage: java -jar voir.jar <-host|-viewer>");
     }
 }

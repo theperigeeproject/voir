@@ -1,7 +1,7 @@
 package dev.remotedesktop.protocol;
 
 /**
- * Client-to-server commands.
+ * Viewer-to-host commands.
  */
 public interface Command {
 

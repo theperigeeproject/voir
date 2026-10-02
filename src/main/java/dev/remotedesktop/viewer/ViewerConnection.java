@@ -1,0 +1,308 @@
+package dev.remotedesktop.viewer;
+
+import dev.remotedesktop.LoopRunner;
+import dev.remotedesktop.protocol.Message;
+import dev.remotedesktop.transport.Transport;
+import dev.remotedesktop.transport.TransportSource;
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * Viewer-side functional role: watches and controls a host.
+ *
+ * <p>Consumes a {@link TransportSource} (server or client — it does not care),
+ * reads incoming host messages, and sends commands. The viewer starts idle and
+ * must be told to connect (see {@link #connect(String, int)} on a client
+ * transport).</p>
+ */
+public class ViewerConnection extends LoopRunner {
+
+    private final TransportSource transportSource;
+
+    private ViewerSender sender;
+    private ViewerReceiver receiver;
+
+    /** Host's native screen resolution (from {@code RES}). */
+    private int nativeWidth = 0;
+    private int nativeHeight = 0;
+
+    /** Displayed desktop image resolution (from {@code DSP}). */
+    private int displayWidth = 0;
+    private int displayHeight = 0;
+
+    public ViewerConnection(TransportSource transportSource) {
+        super(50);
+        this.transportSource = transportSource;
+    }
+
+    @Override
+    protected void tick() {
+        Transport transport = transportSource.current();
+        if (transport == null || transport.isClosed()) {
+            resetSession();
+            return;
+        }
+
+        readIncoming(transport);
+    }
+
+    private void resetSession() {
+        sender = null;
+        receiver = null;
+    }
+
+    private void readIncoming(Transport transport) {
+        try {
+            InputStream in = transport.getInputStream();
+            int available = in.available();
+            if (available <= 0) {
+                return;
+            }
+            byte[] buf = new byte[available];
+            int read = in.read(buf);
+            if (read == -1) {
+                transport.close();
+                return;
+            }
+            if (receiver == null) {
+                receiver = new ViewerReceiver();
+                sender = new ViewerSender(transport.getOutputStream());
+                receiver.setMessageDispatcher(this::onMessage);
+            }
+            receiver.accept(buf);
+        } catch (IOException e) {
+            transport.close();
+        }
+    }
+
+    private void onMessage(Message message) {
+        ViewerMemory memory = ViewerMemory.getInstance();
+        if (message instanceof Message.Resolution r) {
+            nativeWidth = r.x();
+            nativeHeight = r.y();
+            memory.getNativeWidth().set(r.x());
+            memory.getNativeHeight().set(r.y());
+        } else if (message instanceof Message.Desktop d) {
+            displayWidth = d.x();
+            displayHeight = d.y();
+            memory.getDisplayWidth().set(d.x());
+            memory.getDisplayHeight().set(d.y());
+        } else if (message instanceof Message.SubImage img) {
+            memory.getPendingTiles().add(img);
+        } else if (message instanceof Message.FrameEnd) {
+            memory.getFrameVersion().incrementAndGet();
+        } else if (message instanceof Message.TileSize t) {
+            memory.getTileSize().set(t.size());
+        } else if (message instanceof Message.Cursor c) {
+            memory.getCursorX().set(c.x());
+            memory.getCursorY().set(c.y());
+        }
+    }
+
+    /** Sends a {@code DUMP} command (request a single pack of information). */
+    public void sendDump() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendDump();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends an {@code AUTO} command (start automatic streaming). */
+    public void sendAuto() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendAuto();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /**
+     * Sends a {@code MOVE} command. The given coordinates are in the viewer's
+     * display space and are scaled to the host's native resolution.
+     */
+    public void sendMove(int displayX, int displayY) {
+        if (sender == null) {
+            return;
+        }
+        int nativeX = scale(displayX, displayWidth, nativeWidth);
+        int nativeY = scale(displayY, displayHeight, nativeHeight);
+        try {
+            sender.sendMove(nativeX, nativeY);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code LEFT:DOWN} command. */
+    public void sendLeftDown() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendLeftDown();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code LEFT:UP} command. */
+    public void sendLeftUp() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendLeftUp();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code RGHT:DOWN} command. */
+    public void sendRightDown() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendRightDown();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code RGHT:UP} command. */
+    public void sendRightUp() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendRightUp();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code VKEY:DOWN:{VK}} command. */
+    public void sendKeyDown(int vk) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendKeyDown(vk);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code VKEY:UP:{VK}} command. */
+    public void sendKeyUp(int vk) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendKeyUp(vk);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code VKEY:PRSS:{VK}} command. */
+    public void sendKeyPress(int vk) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendKeyPress(vk);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SCRL{amount}} command (mouse wheel scroll). */
+    public void sendScroll(int amount) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendScroll(amount);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETTILE{size}} command (request tile size change). */
+    public void sendSetTileSize(int size) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetTileSize(size);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETCODEC{codec}} command (request codec change). */
+    public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetCodec(codec);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Scales a display-space coordinate to native-space. */
+    private int scale(int value, int fromSize, int toSize) {
+        if (fromSize <= 0 || toSize <= 0) {
+            return value;
+        }
+        return (int) Math.round((double) value * toSize / fromSize);
+    }
+
+    /** Whether a connection is currently established. */
+    public boolean isConnected() {
+        Transport transport = transportSource.current();
+        return transport != null && !transport.isClosed();
+    }
+
+    /** Sends a {@code NOOP} command (no-op / heartbeat). */
+    public void sendNoop() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendNoop();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code STOP} command (stop automatic streaming). */
+    public void sendStop() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendStop();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    private void closeTransport() {
+        Transport transport = transportSource.current();
+        if (transport != null) {
+            transport.close();
+        }
+        System.out.println("Disconnected from host.");
+    }
+}

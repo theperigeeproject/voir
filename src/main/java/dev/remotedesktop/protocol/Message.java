@@ -1,7 +1,7 @@
 package dev.remotedesktop.protocol;
 
 /**
- * Server-to-client messages.
+ * Host-to-viewer messages.
  */
 public interface Message {
 

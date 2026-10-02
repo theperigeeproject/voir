@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.remotedesktop.client.ClientReceiver;
-import dev.remotedesktop.client.ClientSender;
-import dev.remotedesktop.server.ServerReceiver;
-import dev.remotedesktop.server.ServerSender;
+import dev.remotedesktop.host.HostReceiver;
+import dev.remotedesktop.host.HostSender;
+import dev.remotedesktop.viewer.ViewerReceiver;
+import dev.remotedesktop.viewer.ViewerSender;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.ServerSocket;
@@ -25,26 +25,26 @@ import org.junit.jupiter.api.Test;
 class EndToEndTest {
 
     @Test
-    void clientSendsDumpAndReceivesFullPack() throws Exception {
+    void viewerSendsDumpAndReceivesFullPack() throws Exception {
         byte[] jpeg = new byte[64];
         for (int i = 0; i < jpeg.length; i++) {
             jpeg[i] = (byte) i;
         }
 
-        List<Command> serverCommands = new ArrayList<>();
-        CountDownLatch serverGotDump = new CountDownLatch(1);
+        List<Command> hostCommands = new ArrayList<>();
+        CountDownLatch hostGotDump = new CountDownLatch(1);
 
         try (ServerSocket serverSocket = new ServerSocket(0)) {
             int port = serverSocket.getLocalPort();
 
-            Thread serverThread = new Thread(() -> {
+            Thread hostThread = new Thread(() -> {
                 try (Socket s = serverSocket.accept()) {
-                    ServerReceiver receiver = new ServerReceiver();
-                    ServerSender sender = new ServerSender(s.getOutputStream());
+                    HostReceiver receiver = new HostReceiver();
+                    HostSender sender = new HostSender(s.getOutputStream());
                     receiver.setCommandDispatcher(cmd -> {
-                        serverCommands.add(cmd);
+                        hostCommands.add(cmd);
                         if (cmd instanceof Command.Dump) {
-                            serverGotDump.countDown();
+                            hostGotDump.countDown();
                             try {
                                 sender.sendResolution(1920, 1080);
                                 sender.sendDesktopResolution(1280, 720);
@@ -66,14 +66,14 @@ class EndToEndTest {
                     throw new RuntimeException(e);
                 }
             });
-            serverThread.start();
+            hostThread.start();
 
             List<Message> messages = new ArrayList<>();
             CountDownLatch gotFour = new CountDownLatch(4);
 
-            try (Socket clientSocket = new Socket("localhost", port)) {
-                ClientSender sender = new ClientSender(clientSocket.getOutputStream());
-                ClientReceiver receiver = new ClientReceiver();
+            try (Socket viewerSocket = new Socket("localhost", port)) {
+                ViewerSender sender = new ViewerSender(viewerSocket.getOutputStream());
+                ViewerReceiver receiver = new ViewerReceiver();
                 receiver.setMessageDispatcher(msg -> {
                     messages.add(msg);
                     gotFour.countDown();
@@ -81,8 +81,8 @@ class EndToEndTest {
 
                 sender.sendDump();
 
-                // Read server responses until all 4 messages arrive.
-                InputStream in = clientSocket.getInputStream();
+                // Read host responses until all 4 messages arrive.
+                InputStream in = viewerSocket.getInputStream();
                 byte[] buf = new byte[4096];
                 while (gotFour.getCount() > 0) {
                     int n = in.read(buf);
@@ -117,10 +117,10 @@ class EndToEndTest {
                 assertEquals(200, cur.y());
             }
 
-            serverThread.join(5000);
-            assertTrue(serverGotDump.await(0, TimeUnit.SECONDS), "server never received DUMP");
-            assertEquals(1, serverCommands.size());
-            assertTrue(serverCommands.get(0) instanceof Command.Dump);
+            hostThread.join(5000);
+            assertTrue(hostGotDump.await(0, TimeUnit.SECONDS), "host never received DUMP");
+            assertEquals(1, hostCommands.size());
+            assertTrue(hostCommands.get(0) instanceof Command.Dump);
         }
     }
 }
