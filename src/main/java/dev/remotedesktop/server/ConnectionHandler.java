@@ -31,8 +31,8 @@ public final class ConnectionHandler extends ServerLoopRunner {
     /** Whether automatic streaming is enabled. */
     private boolean autoSend = false;
 
-    /** Timestamp of the last frame sent (to avoid resending unchanged frames). */
-    private long lastSentTimestamp = 0;
+    /** Generation of the last frame sent (to avoid resending unchanged frames). */
+    private long lastSentGeneration = -1;
 
     /** Last sent cursor position (to avoid resending unchanged cursor). */
     private int lastSentCursorX = -1;
@@ -83,7 +83,7 @@ public final class ConnectionHandler extends ServerLoopRunner {
             sender = new ServerSender(clientSocket.getOutputStream());
             receiver.setCommandDispatcher(this::onCommand);
             autoSend = false;
-            lastSentTimestamp = 0;
+            lastSentGeneration = -1;
             lastSentCursorX = -1;
             lastSentCursorY = -1;
             lastSentResX = -1;
@@ -222,70 +222,61 @@ public final class ConnectionHandler extends ServerLoopRunner {
      * previous tile data for those regions.
      */
     private void sendLatestFrame() {
-        long ts = memory.getHarvestTimestamp().get();
-        if (ts == lastSentTimestamp) {
+        long generation = memory.getGeneration().get();
+        if (generation == lastSentGeneration) {
             return;
         }
-        byte[][] buffers = memory.getTileBuffers().get();
-        if (buffers == null) {
+        FrameData frame = memory.getFrame().get();
+        if (frame == null) {
             return;
         }
-        boolean[] changed = memory.getTileChanged().get();
-        int[] types = memory.getTileTypes().get();
-        int cols = memory.getTileCols().get();
-        int rows = memory.getTileRows().get();
-        int outW = memory.getOutputWidth().get();
-        int outH = memory.getOutputHeight().get();
-        int tileSize = memory.getTileSize().get();
         try {
-            for (int r = 0; r < rows; r++) {
-                int y = r * tileSize;
-                int h = Math.min(tileSize, outH - y);
-                for (int c = 0; c < cols; c++) {
-                    int x = c * tileSize;
-                    int w = Math.min(tileSize, outW - x);
-                    int idx = r * cols + c;
-                    if (changed != null && !changed[idx]) {
+            memory.getTransmitting().set(true);
+            for (int r = 0; r < frame.rows; r++) {
+                int y = r * frame.tileSize;
+                int h = Math.min(frame.tileSize, frame.height - y);
+                for (int c = 0; c < frame.cols; c++) {
+                    int x = c * frame.tileSize;
+                    int w = Math.min(frame.tileSize, frame.width - x);
+                    int idx = r * frame.cols + c;
+                    if (!frame.changed[idx]) {
                         continue;
                     }
-                    int type = (types != null && types.length > idx) ? types[idx] : Protocol.TYPE_JPG;
-                    sender.sendSubImage(x, y, w, h, type, buffers[idx]);
+                    sender.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
                 }
             }
             sender.sendFrameEnd();
-            lastSentTimestamp = ts;
+            lastSentGeneration = generation;
         } catch (IOException e) {
             closeClient();
+        } finally {
+            memory.getTransmitting().set(false);
         }
     }
 
     /** Sends every tile regardless of change state (full frame). */
     private void sendFullFrame() {
-        byte[][] buffers = memory.getTileBuffers().get();
-        if (buffers == null) {
+        FrameData frame = memory.getFrame().get();
+        if (frame == null) {
             return;
         }
-        int cols = memory.getTileCols().get();
-        int rows = memory.getTileRows().get();
-        int outW = memory.getOutputWidth().get();
-        int outH = memory.getOutputHeight().get();
-        int tileSize = memory.getTileSize().get();
-        int[] types = memory.getTileTypes().get();
         try {
-            for (int r = 0; r < rows; r++) {
-                int y = r * tileSize;
-                int h = Math.min(tileSize, outH - y);
-                for (int c = 0; c < cols; c++) {
-                    int x = c * tileSize;
-                    int w = Math.min(tileSize, outW - x);
-                    int idx = r * cols + c;
-                    int type = (types != null && types.length > idx) ? types[idx] : Protocol.TYPE_JPG;
-                    sender.sendSubImage(x, y, w, h, type, buffers[idx]);
+            memory.getTransmitting().set(true);
+            for (int r = 0; r < frame.rows; r++) {
+                int y = r * frame.tileSize;
+                int h = Math.min(frame.tileSize, frame.height - y);
+                for (int c = 0; c < frame.cols; c++) {
+                    int x = c * frame.tileSize;
+                    int w = Math.min(frame.tileSize, frame.width - x);
+                    int idx = r * frame.cols + c;
+                    sender.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
                 }
             }
             sender.sendFrameEnd();
         } catch (IOException e) {
             closeClient();
+        } finally {
+            memory.getTransmitting().set(false);
         }
     }
 

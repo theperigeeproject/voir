@@ -16,14 +16,19 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 
 /**
- * Compresses the latest captured frame into per-tile images and stores them in
- * the output buffers.
+ * Compresses the latest captured frame into per-tile images and publishes them
+ * as an immutable {@link FrameData} snapshot.
  *
  * <p>The frame is scaled, then divided into a {@link TileGrid} (tile size
  * configurable via {@link Memory#getTileSize()}). Each tile is compared
  * against the previous frame's tile; only changed tiles are re-encoded,
- * unchanged tiles keep their previous bytes. The codec (JPEG or PNG) is
- * configurable via {@link Memory#getCodecType()}.</p>
+ * unchanged tiles keep their previous bytes. The codec (JPEG, PNG, or mixed)
+ * is configurable via {@link Memory#getCodecType()}.</p>
+ *
+ * <p>Publication is skipped while the transmitter is mid-send
+ * ({@link Memory#getTransmitting()}), so a frame is never torn or replaced
+ * under the transmitter. Each publication bumps {@link Memory#getGeneration()},
+ * which the transmitter uses to detect new work.</p>
  */
 public final class Compressor extends ServerLoopRunner {
 
@@ -54,6 +59,10 @@ public final class Compressor extends ServerLoopRunner {
 
     @Override
     protected void tick() {
+        if (memory.getTransmitting().get()) {
+            return;
+        }
+
         long harvestTs = memory.getHarvestTimestamp().get();
         if (harvestTs == lastCompressedTimestamp) {
             return;
@@ -85,8 +94,7 @@ public final class Compressor extends ServerLoopRunner {
             Arrays.fill(changed, true);
         }
 
-        byte[][] previous = memory.getTileBuffers().get();
-        int[] previousTypes = memory.getTileTypes().get();
+        FrameData previous = memory.getFrame().get();
         byte[][] buffers = new byte[grid.tileCount()][];
         int[] types = new int[grid.tileCount()];
         for (int i = 0; i < grid.tileCount(); i++) {
@@ -95,17 +103,18 @@ public final class Compressor extends ServerLoopRunner {
                 buffers[i] = encoded.bytes;
                 types[i] = encoded.type;
             } else {
-                buffers[i] = (previous != null && previous.length == buffers.length) ? previous[i] : null;
-                types[i] = (previousTypes != null && previousTypes.length == types.length)
-                        ? previousTypes[i] : Protocol.TYPE_JPG;
+                buffers[i] = (previous != null && previous.buffers.length == buffers.length)
+                        ? previous.buffers[i] : null;
+                types[i] = (previous != null && previous.types.length == types.length)
+                        ? previous.types[i] : Protocol.TYPE_JPG;
             }
         }
 
-        memory.getTileBuffers().set(buffers);
-        memory.getTileTypes().set(types);
-        memory.getTileChanged().set(changed);
-        memory.getTileCols().set(grid.cols());
-        memory.getTileRows().set(grid.rows());
+        FrameData data = new FrameData(buffers, types, changed,
+                grid.cols(), grid.rows(), w, h, tileSize);
+
+        memory.getFrame().set(data);
+        memory.getGeneration().incrementAndGet();
         memory.getOutputWidth().set(w);
         memory.getOutputHeight().set(h);
         memory.getCodecType().set(codecType);

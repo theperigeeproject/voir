@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Singleton holding the screenshot buffers, tile output buffers, and harvesting controls.
+ * Singleton holding the screenshot buffers, frame output, and harvesting controls.
  *
  * <p>Double-buffered ping-pong: two holders alternate roles. The harvester
  * writes to the back buffer, then swaps; consumers always read the front
@@ -23,18 +23,14 @@ public final class Memory {
     /** 0 = bufferA is front, 1 = bufferB is front. */
     private final AtomicInteger frontIndex = new AtomicInteger(0);
 
-    /** Per-tile JPEG bytes (row-major), ready to be sent to clients. */
-    private final AtomicReference<byte[][]> tileBuffers = new AtomicReference<>();
+    /** The latest published frame (buffers + types + changed flags, atomic). */
+    private final AtomicReference<FrameData> frame = new AtomicReference<>();
 
-    /** Per-tile changed flag: true = changed, false = unchanged. */
-    private final AtomicReference<boolean[]> tileChanged = new AtomicReference<>();
+    /** Monotonic counter incremented on each frame publication. */
+    private final AtomicLong generation = new AtomicLong(0);
 
-    /** Per-tile concrete wire type ({@code TYPE_JPG} or {@code TYPE_PNG}). */
-    private final AtomicReference<int[]> tileTypes = new AtomicReference<>();
-
-    /** Tile grid dimensions. */
-    private final AtomicInteger tileCols = new AtomicInteger(0);
-    private final AtomicInteger tileRows = new AtomicInteger(0);
+    /** True while the transmitter is mid-send; the compressor skips publishing. */
+    private final AtomicBoolean transmitting = new AtomicBoolean(false);
 
     /** Timestamp (millis) of the last captured frame. */
     private final AtomicLong harvestTimestamp = new AtomicLong(0);
@@ -95,24 +91,16 @@ public final class Memory {
         frontIndex.set(frontIndex.get() == 0 ? 1 : 0);
     }
 
-    public AtomicReference<byte[][]> getTileBuffers() {
-        return tileBuffers;
+    public AtomicReference<FrameData> getFrame() {
+        return frame;
     }
 
-    public AtomicReference<boolean[]> getTileChanged() {
-        return tileChanged;
+    public AtomicLong getGeneration() {
+        return generation;
     }
 
-    public AtomicReference<int[]> getTileTypes() {
-        return tileTypes;
-    }
-
-    public AtomicInteger getTileCols() {
-        return tileCols;
-    }
-
-    public AtomicInteger getTileRows() {
-        return tileRows;
+    public AtomicBoolean getTransmitting() {
+        return transmitting;
     }
 
     public AtomicLong getHarvestTimestamp() {
