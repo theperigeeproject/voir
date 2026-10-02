@@ -1,28 +1,27 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import dev.remotedesktop.protocol.Command;
 import dev.remotedesktop.protocol.Protocol;
 import dev.remotedesktop.transport.Transport;
 import dev.remotedesktop.transport.TransportSource;
-import java.awt.Robot;
 import java.awt.event.InputEvent;
 import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Host-side functional role: shares the screen and executes input.
+ * Sender-side functional role: shares the screen and executes input.
  *
  * <p>Consumes a {@link TransportSource} (server or client — it does not care),
  * reads incoming viewer commands, and streams screen data back. When the
  * connection drops, it simply waits for the next one.</p>
  */
-public final class HostConnection extends HostLoopRunner {
+public final class SenderConnection extends SenderLoopRunner {
 
     private final TransportSource transportSource;
-    private final Robot robot;
+    private final InputExecutor input;
 
-    private HostReceiver receiver;
-    private HostSender sender;
+    private Receiver receiver;
+    private Transmitter transmitter;
 
     /** Whether automatic streaming is enabled. */
     private boolean autoSend = false;
@@ -40,14 +39,18 @@ public final class HostConnection extends HostLoopRunner {
     private int lastSentDspX = -1;
     private int lastSentDspY = -1;
 
-    public HostConnection(TransportSource transportSource) {
+    /** Last sent tile size (to keep the viewer's grid math in sync). */
+    private int lastSentTileSize = -1;
+
+    public SenderConnection(TransportSource transportSource) {
+        this(transportSource, new RobotInputExecutor());
+    }
+
+    /** Test seam: inject an input executor (e.g. a fake for headless tests). */
+    public SenderConnection(TransportSource transportSource, InputExecutor input) {
         super(50);
         this.transportSource = transportSource;
-        try {
-            this.robot = new Robot();
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to initialize HostConnection", e);
-        }
+        this.input = input;
     }
 
     @Override
@@ -63,6 +66,7 @@ public final class HostConnection extends HostLoopRunner {
         if (autoSend) {
             sendResolutionIfChanged();
             sendDesktopResolutionIfChanged();
+            sendTileSizeIfChanged();
             sendLatestFrame();
             sendCursorIfChanged();
         }
@@ -70,7 +74,7 @@ public final class HostConnection extends HostLoopRunner {
 
     private void resetSession() {
         receiver = null;
-        sender = null;
+        transmitter = null;
         autoSend = false;
         lastSentGeneration = -1;
         lastSentCursorX = -1;
@@ -79,6 +83,7 @@ public final class HostConnection extends HostLoopRunner {
         lastSentResY = -1;
         lastSentDspX = -1;
         lastSentDspY = -1;
+        lastSentTileSize = -1;
     }
 
     private void readIncoming(Transport transport) {
@@ -95,8 +100,8 @@ public final class HostConnection extends HostLoopRunner {
                 return;
             }
             if (receiver == null) {
-                receiver = new HostReceiver();
-                sender = new HostSender(transport.getOutputStream());
+                receiver = new Receiver();
+                transmitter = new Transmitter(transport.getOutputStream());
                 receiver.setCommandDispatcher(this::onCommand);
             }
             receiver.accept(buf);
@@ -113,19 +118,25 @@ public final class HostConnection extends HostLoopRunner {
         } else if (command instanceof Command.Stop) {
             autoSend = false;
         } else if (command instanceof Command.Move m) {
-            robot.mouseMove(m.x(), m.y());
+            input.mouseMove(m.x(), m.y());
         } else if (command instanceof Command.MouseButton b) {
             int mask = b.button() == Command.Button.LEFT
                     ? InputEvent.BUTTON1_DOWN_MASK : InputEvent.BUTTON3_DOWN_MASK;
             if (b.down()) {
-                robot.mousePress(mask);
+                input.mousePress(mask);
             } else {
-                robot.mouseRelease(mask);
+                input.mouseRelease(mask);
             }
         } else if (command instanceof Command.Scroll s) {
-            robot.mouseWheel(s.amount());
+            input.mouseWheel(s.amount());
         } else if (command instanceof Command.SetTileSize t) {
-            memory.getTileSize().set(t.size());
+            // Only accept tile sizes from the canonical enumeration; ignore the rest.
+            if (dev.remotedesktop.protocol.TileSize.isValid(t.size())) {
+                memory.getTileSize().set(t.size());
+            }
+        } else if (command instanceof Command.SetThreads th) {
+            // Clamp to a sane positive range.
+            memory.getWorkerThreads().set(Math.max(1, Math.min(256, th.n())));
         } else if (command instanceof Command.SetCodec c) {
             memory.getCodecType().set(switch (c.codec()) {
                 case JPG -> Protocol.TYPE_JPG;
@@ -135,14 +146,14 @@ public final class HostConnection extends HostLoopRunner {
         } else if (command instanceof Command.Key k) {
             switch (k.action()) {
                 case DOWN:
-                    robot.keyPress(k.vk());
+                    input.keyPress(k.vk());
                     break;
                 case UP:
-                    robot.keyRelease(k.vk());
+                    input.keyRelease(k.vk());
                     break;
                 case PRESS:
-                    robot.keyPress(k.vk());
-                    robot.keyRelease(k.vk());
+                    input.keyPress(k.vk());
+                    input.keyRelease(k.vk());
                     break;
             }
         }
@@ -150,15 +161,16 @@ public final class HostConnection extends HostLoopRunner {
     }
 
     private void sendDump() {
-        if (sender == null) {
+        if (transmitter == null) {
             return;
         }
         try {
-            sender.sendResolution(memory.getScreenX().get(), memory.getScreenY().get());
-            sender.sendDesktopResolution(memory.getOutputWidth().get(), memory.getOutputHeight().get());
-            sender.sendTileSize(memory.getTileSize().get());
+            transmitter.sendResolution(memory.getScreenX().get(), memory.getScreenY().get());
+            transmitter.sendDesktopResolution(memory.getOutputWidth().get(), memory.getOutputHeight().get());
+            FrameData frame = memory.getFrame().get();
+            transmitter.sendTileSize(frame != null ? frame.tileSize : memory.getTileSize().get());
             sendFullFrame();
-            sender.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
+            transmitter.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
         } catch (IOException e) {
             closeTransport();
         }
@@ -171,7 +183,7 @@ public final class HostConnection extends HostLoopRunner {
             return;
         }
         try {
-            sender.sendResolution(x, y);
+            transmitter.sendResolution(x, y);
             lastSentResX = x;
             lastSentResY = y;
         } catch (IOException e) {
@@ -186,9 +198,27 @@ public final class HostConnection extends HostLoopRunner {
             return;
         }
         try {
-            sender.sendDesktopResolution(x, y);
+            transmitter.sendDesktopResolution(x, y);
             lastSentDspX = x;
             lastSentDspY = y;
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    private void sendTileSizeIfChanged() {
+        // Advertise the tile size of the frame we are actually streaming, not
+        // the (possibly newer) requested size. The compressor re-tiles on its
+        // own cadence, so memory.getTileSize() can race ahead of the frame and
+        // make the viewer compute the update % against the wrong grid.
+        FrameData frame = memory.getFrame().get();
+        int size = frame != null ? frame.tileSize : memory.getTileSize().get();
+        if (size == lastSentTileSize) {
+            return;
+        }
+        try {
+            transmitter.sendTileSize(size);
+            lastSentTileSize = size;
         } catch (IOException e) {
             closeTransport();
         }
@@ -201,7 +231,7 @@ public final class HostConnection extends HostLoopRunner {
             return;
         }
         try {
-            sender.sendCursor(x, y);
+            transmitter.sendCursor(x, y);
             lastSentCursorX = x;
             lastSentCursorY = y;
         } catch (IOException e) {
@@ -235,10 +265,10 @@ public final class HostConnection extends HostLoopRunner {
                     if (!frame.changed[idx]) {
                         continue;
                     }
-                    sender.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
+                    transmitter.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
                 }
             }
-            sender.sendFrameEnd();
+            transmitter.sendFrameEnd();
             lastSentGeneration = generation;
         } catch (IOException e) {
             closeTransport();
@@ -262,10 +292,10 @@ public final class HostConnection extends HostLoopRunner {
                     int x = c * frame.tileSize;
                     int w = Math.min(frame.tileSize, frame.width - x);
                     int idx = r * frame.cols + c;
-                    sender.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
+                    transmitter.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
                 }
             }
-            sender.sendFrameEnd();
+            transmitter.sendFrameEnd();
         } catch (IOException e) {
             closeTransport();
         } finally {

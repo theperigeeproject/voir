@@ -32,6 +32,9 @@ public interface Command {
     /** Request a codec change: {@code SETCODEC{JPG|PNG|MIXED}}. */
     record SetCodec(Codec codec) implements Command {}
 
+    /** Request a worker-thread count change: {@code SETTHREADS{n}}. */
+    record SetThreads(int n) implements Command {}
+
     /** Keyboard event: {@code VKEY}:{@code DOWN}/{@code UP}/{@code PRSS}:{VK}. */
     record Key(KeyAction action, int vk) implements Command {}
 

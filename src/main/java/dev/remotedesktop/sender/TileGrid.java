@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 /**
  * Divides an image into a uniform grid of tiles (default 256x256), with the

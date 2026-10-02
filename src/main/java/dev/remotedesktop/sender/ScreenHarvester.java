@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import java.awt.AWTException;
 import java.awt.Rectangle;
@@ -7,9 +7,9 @@ import java.awt.Toolkit;
 import java.awt.image.BufferedImage;
 
 /**
- * Captures full-screen frames into {@link HostMemory}'s double buffers.
+ * Captures full-screen frames into {@link SenderMemory}'s double buffers.
  */
-public final class ScreenHarvester extends HostLoopRunner {
+public final class ScreenHarvester extends SenderLoopRunner {
 
     private final Robot robot;
     private final Rectangle screen;

@@ -19,8 +19,8 @@ public class ViewerConnection extends LoopRunner {
 
     private final TransportSource transportSource;
 
-    private ViewerSender sender;
-    private ViewerReceiver receiver;
+    private Transmitter sender;
+    private Receiver receiver;
 
     /** Host's native screen resolution (from {@code RES}). */
     private int nativeWidth = 0;
@@ -43,12 +43,22 @@ public class ViewerConnection extends LoopRunner {
             return;
         }
 
+        ensureSession(transport);
         readIncoming(transport);
     }
 
     private void resetSession() {
         sender = null;
         receiver = null;
+    }
+
+    /** Initializes the receiver/transmitter once a transport is available. */
+    private void ensureSession(Transport transport) {
+        if (receiver == null) {
+            receiver = new Receiver();
+            sender = new Transmitter(transport.getOutputStream());
+            receiver.setMessageDispatcher(this::onMessage);
+        }
     }
 
     private void readIncoming(Transport transport) {
@@ -63,11 +73,6 @@ public class ViewerConnection extends LoopRunner {
             if (read == -1) {
                 transport.close();
                 return;
-            }
-            if (receiver == null) {
-                receiver = new ViewerReceiver();
-                sender = new ViewerSender(transport.getOutputStream());
-                receiver.setMessageDispatcher(this::onMessage);
             }
             receiver.accept(buf);
         } catch (IOException e) {
@@ -89,7 +94,10 @@ public class ViewerConnection extends LoopRunner {
             memory.getDisplayHeight().set(d.y());
         } else if (message instanceof Message.SubImage img) {
             memory.getPendingTiles().add(img);
+            memory.getTilesInFrame().incrementAndGet();
         } else if (message instanceof Message.FrameEnd) {
+            memory.getLastFrameTiles().set(memory.getTilesInFrame().getAndSet(0));
+            memory.getLastFrameTotalTiles().set(totalTileCount(memory));
             memory.getFrameVersion().incrementAndGet();
         } else if (message instanceof Message.TileSize t) {
             memory.getTileSize().set(t.size());
@@ -97,6 +105,21 @@ public class ViewerConnection extends LoopRunner {
             memory.getCursorX().set(c.x());
             memory.getCursorY().set(c.y());
         }
+    }
+
+    /**
+     * Total tiles in the grid for the current display dimensions and tile size.
+     * Captured at frame-boundary time so the update-% denominator always matches
+     * the frame whose tiles were just counted.
+     */
+    private int totalTileCount(ViewerMemory memory) {
+        int tile = memory.getTileSize().get();
+        if (tile <= 0 || displayWidth <= 0 || displayHeight <= 0) {
+            return 0;
+        }
+        int cols = (displayWidth + tile - 1) / tile;
+        int rows = (displayHeight + tile - 1) / tile;
+        return cols * rows;
     }
 
     /** Sends a {@code DUMP} command (request a single pack of information). */
@@ -255,6 +278,18 @@ public class ViewerConnection extends LoopRunner {
         }
         try {
             sender.sendSetCodec(codec);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETTHREADS{n}} command (request worker-thread count change). */
+    public void sendSetThreads(int n) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetThreads(n);
         } catch (IOException e) {
             closeTransport();
         }

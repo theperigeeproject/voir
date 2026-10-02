@@ -23,4 +23,14 @@ public final class ConnectableViewerConnection extends ViewerConnection {
     public void connect(String host, int port) {
         clientTransport.connect(host, port);
     }
+
+    /** The currently configured dial target host (e.g. from a {@code -host} flag). */
+    public String getHost() {
+        return clientTransport.getHost();
+    }
+
+    /** The currently configured dial target port (e.g. from a {@code -port} flag). */
+    public int getPort() {
+        return clientTransport.getPort();
+    }
 }

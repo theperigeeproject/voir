@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import dev.remotedesktop.protocol.FrameEncoder;
 import dev.remotedesktop.protocol.Protocol;
@@ -7,14 +7,14 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Sends host-to-viewer messages over an output stream.
+ * Sends sender-to-viewer messages over an output stream.
  */
-public final class HostSender {
+public final class Transmitter {
 
     private final FrameEncoder encoder = new FrameEncoder();
     private final OutputStream out;
 
-    public HostSender(OutputStream out) {
+    public Transmitter(OutputStream out) {
         this.out = out;
     }
 

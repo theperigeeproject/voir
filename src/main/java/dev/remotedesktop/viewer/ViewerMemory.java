@@ -30,6 +30,15 @@ public final class ViewerMemory {
     /** Incremented on each {@code FRM} (frame boundary) message. */
     private final AtomicInteger frameVersion = new AtomicInteger(0);
 
+    /** Tiles received so far in the current frame (reset on {@code FRM}). */
+    private final AtomicInteger tilesInFrame = new AtomicInteger(0);
+
+    /** Tile count of the most recently completed frame (set on {@code FRM}). */
+    private final AtomicInteger lastFrameTiles = new AtomicInteger(0);
+
+    /** Total tile grid size of the most recently completed frame (set on {@code FRM}). */
+    private final AtomicInteger lastFrameTotalTiles = new AtomicInteger(0);
+
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
 
@@ -71,6 +80,18 @@ public final class ViewerMemory {
 
     public AtomicInteger getFrameVersion() {
         return frameVersion;
+    }
+
+    public AtomicInteger getTilesInFrame() {
+        return tilesInFrame;
+    }
+
+    public AtomicInteger getLastFrameTiles() {
+        return lastFrameTiles;
+    }
+
+    public AtomicInteger getLastFrameTotalTiles() {
+        return lastFrameTotalTiles;
     }
 
     public AtomicBoolean getIncrementalPaint() {

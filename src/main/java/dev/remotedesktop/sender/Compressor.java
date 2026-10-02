@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import dev.remotedesktop.protocol.Protocol;
 import java.awt.Graphics2D;
@@ -20,17 +20,22 @@ import javax.imageio.stream.ImageOutputStream;
  * as an immutable {@link FrameData} snapshot.
  *
  * <p>The frame is scaled, then divided into a {@link TileGrid} (tile size
- * configurable via {@link HostMemory#getTileSize()}). Each tile is compared
+ * configurable via {@link SenderMemory#getTileSize()}). Each tile is compared
  * against the previous frame's tile; only changed tiles are re-encoded,
  * unchanged tiles keep their previous bytes. The codec (JPEG, PNG, or mixed)
- * is configurable via {@link HostMemory#getCodecType()}.</p>
+ * is configurable via {@link SenderMemory#getCodecType()}.</p>
+ *
+ * <p>The worker pool used for tile comparison is sized from
+ * {@link SenderMemory#getWorkerThreads()}; when that value changes (e.g. via a
+ * {@code SETTHREADS} command from the viewer) the pool is resized on the next
+ * tick.</p>
  *
  * <p>Publication is skipped while the transmitter is mid-send
- * ({@link HostMemory#getTransmitting()}), so a frame is never torn or replaced
- * under the transmitter. Each publication bumps {@link HostMemory#getGeneration()},
+ * ({@link SenderMemory#getTransmitting()}), so a frame is never torn or replaced
+ * under the transmitter. Each publication bumps {@link SenderMemory#getGeneration()},
  * which the transmitter uses to detect new work.</p>
  */
-public final class Compressor extends HostLoopRunner {
+public final class Compressor extends SenderLoopRunner {
 
     /** Timestamp of the last frame that was compressed. */
     private long lastCompressedTimestamp = 0;
@@ -38,23 +43,30 @@ public final class Compressor extends HostLoopRunner {
     /** The last scaled frame that was encoded (used for change detection). */
     private BufferedImage lastFrame = null;
 
-    private final ExecutorService pool;
+    private ExecutorService pool;
     private TileGrid grid;
     private TileComparator comparator;
     private int lastTileSize = -1;
     private int lastCodecType = -1;
+    private int lastThreads = -1;
+
+    /**
+     * Cached codec writers, created once and reused for every tile/frame.
+     * Creating a writer per tile (via {@code ImageIO.getImageWritersByFormatName})
+     * is a service lookup + instantiation and was a dominant per-tile cost.
+     */
+    private final ImageWriter jpegWriter = ImageIO.getImageWritersByFormatName("jpg").next();
+    private final ImageWriter pngWriter = ImageIO.getImageWritersByFormatName("png").next();
 
     public Compressor() {
-        this(Runtime.getRuntime().availableProcessors());
+        this(SenderMemory.getInstance().getWorkerThreads().get());
     }
 
     public Compressor(int threads) {
         super(150);
-        this.pool = Executors.newFixedThreadPool(threads, r -> {
-            Thread t = new Thread(r, "tile-compare");
-            t.setDaemon(true);
-            return t;
-        });
+        memory.getWorkerThreads().set(Math.max(1, threads));
+        this.pool = newPool(threads);
+        this.lastThreads = threads;
     }
 
     @Override
@@ -62,6 +74,8 @@ public final class Compressor extends HostLoopRunner {
         if (memory.getTransmitting().get()) {
             return;
         }
+
+        resizePoolIfNeeded();
 
         long harvestTs = memory.getHarvestTimestamp().get();
         if (harvestTs == lastCompressedTimestamp) {
@@ -124,6 +138,31 @@ public final class Compressor extends HostLoopRunner {
         lastCompressedTimestamp = harvestTs;
     }
 
+    /** Recreates the worker pool when the configured thread count changes. */
+    private void resizePoolIfNeeded() {
+        int threads = Math.max(1, memory.getWorkerThreads().get());
+        if (threads == lastThreads) {
+            return;
+        }
+        ExecutorService old = pool;
+        pool = newPool(threads);
+        lastThreads = threads;
+        if (grid != null) {
+            comparator = new TileComparator(grid, pool);
+        }
+        if (old != null) {
+            old.shutdownNow();
+        }
+    }
+
+    private static ExecutorService newPool(int threads) {
+        return Executors.newFixedThreadPool(threads, r -> {
+            Thread t = new Thread(r, "tile-compare");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
     private EncodedTile encodeTile(BufferedImage source, TileGrid.Tile tile, int quality, int codecType) {
         BufferedImage sub = source.getSubimage(tile.fromX, tile.fromY, tile.width(), tile.height());
         if (codecType == Protocol.TYPE_PNG) {
@@ -168,30 +207,35 @@ public final class Compressor extends HostLoopRunner {
 
     private byte[] encodeJpeg(BufferedImage image, int quality) {
         try {
-            ImageWriter writer = ImageIO.getImageWritersByFormatName("jpg").next();
-            ImageWriteParam param = writer.getDefaultWriteParam();
+            ImageWriteParam param = jpegWriter.getDefaultWriteParam();
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             param.setCompressionQuality(quality / 100f);
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
-                writer.setOutput(ios);
-                writer.write(null, new IIOImage(image, null, null), param);
+                jpegWriter.setOutput(ios);
+                jpegWriter.write(null, new IIOImage(image, null, null), param);
             }
-            writer.dispose();
             return baos.toByteArray();
         } catch (IOException e) {
             throw new RuntimeException("JPEG encoding failed", e);
+        } finally {
+            jpegWriter.reset();
         }
     }
 
     private byte[] encodePng(BufferedImage image) {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ImageIO.write(image, "png", baos);
+            try (ImageOutputStream ios = ImageIO.createImageOutputStream(baos)) {
+                pngWriter.setOutput(ios);
+                pngWriter.write(null, new IIOImage(image, null, null), null);
+            }
             return baos.toByteArray();
         } catch (IOException e) {
             throw new RuntimeException("PNG encoding failed", e);
+        } finally {
+            pngWriter.reset();
         }
     }
 

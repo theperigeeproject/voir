@@ -1,13 +1,13 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
 
 /**
- * Tracks the current mouse cursor position into {@link HostMemory}.
+ * Tracks the current mouse cursor position into {@link SenderMemory}.
  */
-public final class CursorTracker extends HostLoopRunner {
+public final class CursorTracker extends SenderLoopRunner {
 
     public CursorTracker() {
         super(50);

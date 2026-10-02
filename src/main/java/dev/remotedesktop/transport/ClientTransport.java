@@ -75,9 +75,29 @@ public final class ClientTransport extends LoopRunner implements TransportSource
         launched.set(true);
     }
 
+    /** Starts the connection loop using the currently configured host/port. */
+    public void connect() {
+        launched.set(true);
+    }
+
     @Override
     public Transport current() {
         return current;
+    }
+
+    /** The currently configured dial target host. */
+    public String getHost() {
+        return host;
+    }
+
+    /** The currently configured dial target port. */
+    public int getPort() {
+        return port;
+    }
+
+    /** Closes any active connection. */
+    public void close() {
+        closeCurrent();
     }
 
     private void closeCurrent() {

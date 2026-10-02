@@ -7,14 +7,14 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Sends viewer-to-host commands over an output stream.
+ * Sends viewer-to-sender commands over an output stream.
  */
-public final class ViewerSender {
+public final class Transmitter {
 
     private final FrameEncoder encoder = new FrameEncoder();
     private final OutputStream out;
 
-    public ViewerSender(OutputStream out) {
+    public Transmitter(OutputStream out) {
         this.out = out;
     }
 
@@ -96,6 +96,11 @@ public final class ViewerSender {
             case MIXED -> Protocol.MIXED;
         };
         send(Protocol.SETCODEC + name);
+    }
+
+    /** Sends {@code SETTHREADS{n}} — request a worker-thread count change. */
+    public void sendSetThreads(int n) throws IOException {
+        send(Protocol.SETTHREADS + n);
     }
 
     private void send(String command) throws IOException {

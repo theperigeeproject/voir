@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import java.awt.image.BufferedImage;
 import java.util.Comparator;

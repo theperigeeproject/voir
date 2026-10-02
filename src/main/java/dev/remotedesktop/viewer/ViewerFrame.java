@@ -11,9 +11,9 @@ import javax.swing.SwingUtilities;
  */
 public final class ViewerFrame extends JFrame {
 
-    private final ConnectableViewerConnection connection;
+    private final ViewerConnection connection;
 
-    public ViewerFrame(ConnectableViewerConnection connection) {
+    public ViewerFrame(ViewerConnection connection) {
         super("Voir");
         this.connection = connection;
 

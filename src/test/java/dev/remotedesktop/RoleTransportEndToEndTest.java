@@ -1,0 +1,321 @@
+package dev.remotedesktop;
+
+import dev.remotedesktop.protocol.Message;
+import dev.remotedesktop.protocol.Protocol;
+import dev.remotedesktop.sender.FrameData;
+import dev.remotedesktop.sender.SenderConnection;
+import dev.remotedesktop.sender.SenderMemory;
+import dev.remotedesktop.transport.ClientTransport;
+import dev.remotedesktop.transport.ServerTransport;
+import dev.remotedesktop.viewer.ConnectableViewerConnection;
+import dev.remotedesktop.viewer.ViewerConnection;
+import dev.remotedesktop.viewer.ViewerMemory;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+/**
+ * End-to-end tests wiring the real functional roles (sender / viewer) to the
+ * real transport roles (server / client) over real TCP loopback, covering all
+ * four role/transport combinations.
+ *
+ * <p>The sender's {@code Robot} is replaced by a recording fake so these tests
+ * run headless and deterministically. Screen data is seeded into
+ * {@link SenderMemory} (no real capture).</p>
+ */
+class RoleTransportEndToEndTest {
+
+    /** Every loop runner started this test, stopped in {@link #tearDown()}. */
+    private final List<LoopRunner> runners = new ArrayList<>();
+
+    /** Every transport started this test, closed in {@link #tearDown()}. */
+    private final List<Object> transports = new ArrayList<>();
+
+    @BeforeEach
+    void resetState() {
+        SenderMemory sm = SenderMemory.getInstance();
+        sm.getScreenX().set(0);
+        sm.getScreenY().set(0);
+        sm.getOutputWidth().set(0);
+        sm.getOutputHeight().set(0);
+        sm.getTileSize().set(256);
+        sm.getCodecType().set(Protocol.TYPE_JPG);
+        sm.getFrame().set(null);
+        sm.getGeneration().set(0);
+        sm.getTransmitting().set(false);
+        sm.getSkipHarvesting().set(false);
+        sm.getKillswitch().set(false);
+        sm.getMouseX().set(0);
+        sm.getMouseY().set(0);
+        sm.getHarvestTimestamp().set(0);
+        sm.getCompressionQuality().set(70);
+        sm.getCompressionScaleDown().set(100);
+        sm.getWorkerThreads().set(Runtime.getRuntime().availableProcessors());
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        vm.getDisplayWidth().set(0);
+        vm.getDisplayHeight().set(0);
+        vm.getNativeWidth().set(0);
+        vm.getNativeHeight().set(0);
+        vm.getFrameVersion().set(0);
+        vm.getTilesInFrame().set(0);
+        vm.getLastFrameTiles().set(0);
+        vm.getLastFrameTotalTiles().set(0);
+        vm.getIncrementalPaint().set(false);
+        vm.getComposedImage().set(null);
+        vm.getPendingTiles().clear();
+        vm.getTileSize().set(0);
+        vm.getCursorX().set(0);
+        vm.getCursorY().set(0);
+    }
+
+    @AfterEach
+    void tearDown() {
+        for (LoopRunner r : runners) {
+            r.stop();
+        }
+        for (Object t : transports) {
+            if (t instanceof ServerTransport s) {
+                s.close();
+            } else if (t instanceof ClientTransport c) {
+                c.close();
+            }
+        }
+        runners.clear();
+        transports.clear();
+    }
+
+    @Test
+    void senderServer_viewerClient_normalConnection() throws Exception {
+        seedSenderFrame();
+
+        ServerTransport senderTransport = new ServerTransport(0);
+        int port = senderTransport.getPort();
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        viewer.connect("localhost", port);
+
+        TestSupport.awaitTrue("sender connected", () -> senderTransport.current() != null, 5000);
+        TestSupport.awaitTrue("viewer connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm);
+
+        assertEquals(1920, vm.getNativeWidth().get());
+        assertEquals(1080, vm.getNativeHeight().get());
+        assertEquals(1280, vm.getDisplayWidth().get());
+        assertEquals(720, vm.getDisplayHeight().get());
+        assertEquals(64, vm.getTileSize().get());
+        assertEquals(100, vm.getCursorX().get());
+        assertEquals(200, vm.getCursorY().get());
+        assertTrue(vm.getPendingTiles().size() >= 1);
+        assertEquals(1, vm.getLastFrameTiles().get(), "one tile in the seeded frame");
+        assertEquals(240, vm.getLastFrameTotalTiles().get(), "20x12 grid at 64px tiles");
+        assertEquals(0, vm.getTilesInFrame().get(), "tilesInFrame reset on FRM");
+        Message.SubImage tile = vm.getPendingTiles().peek();
+        assertEquals(0, tile.x());
+        assertEquals(0, tile.y());
+        assertEquals(64, tile.w());
+        assertEquals(64, tile.h());
+        assertEquals(Protocol.TYPE_JPG, tile.type());
+    }
+
+    @Test
+    void senderClient_viewerServer_reverseConnection() throws Exception {
+        seedSenderFrame();
+
+        ServerTransport viewerTransport = new ServerTransport(0);
+        int port = viewerTransport.getPort();
+        ViewerConnection viewer = new ViewerConnection(viewerTransport);
+
+        ClientTransport senderTransport = new ClientTransport("localhost", port, 50);
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        start(viewerTransport, viewer, senderTransport, sender);
+        senderTransport.connect(); // reverse: sender dials out
+
+        TestSupport.awaitTrue("sender connected", () -> senderTransport.current() != null, 5000);
+        TestSupport.awaitTrue("viewer connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm);
+
+        assertEquals(1920, vm.getNativeWidth().get());
+        assertEquals(1080, vm.getNativeHeight().get());
+        assertEquals(1280, vm.getDisplayWidth().get());
+        assertEquals(720, vm.getDisplayHeight().get());
+        assertTrue(vm.getPendingTiles().size() >= 1);
+    }
+
+    @Test
+    void senderServer_viewerServer_noConnection() throws Exception {
+        ServerTransport senderTransport = new ServerTransport(0);
+        SenderConnection sender = new SenderConnection(senderTransport, new TestSupport.RecordingInputExecutor());
+        ServerTransport viewerTransport = new ServerTransport(0);
+        ViewerConnection viewer = new ViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+
+        Thread.sleep(300);
+
+        assertNull(senderTransport.current());
+        assertNull(viewerTransport.current());
+    }
+
+    @Test
+    void senderClient_viewerClient_noConnection() throws Exception {
+        int port = TestSupport.freePort(); // nothing listens here
+
+        ClientTransport senderTransport = new ClientTransport("localhost", port, 50);
+        SenderConnection sender = new SenderConnection(senderTransport, new TestSupport.RecordingInputExecutor());
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        senderTransport.connect();
+        viewer.connect("localhost", port);
+
+        Thread.sleep(300);
+
+        assertNull(senderTransport.current());
+        assertNull(viewerTransport.current());
+    }
+
+    @Test
+    void senderRejectsUnsupportedTileSizeAndAppliesThreadCount() throws Exception {
+        seedSenderFrame();
+
+        ServerTransport senderTransport = new ServerTransport(0);
+        int port = senderTransport.getPort();
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        viewer.connect("localhost", port);
+        TestSupport.awaitTrue("connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm);
+
+        SenderMemory sm = SenderMemory.getInstance();
+        int before = sm.getTileSize().get();
+        assertEquals(64, before);
+
+        // Unsupported tile size must be ignored.
+        viewer.sendSetTileSize(100);
+        // Supported tile size must be applied.
+        viewer.sendSetTileSize(128);
+        // Worker-thread change must be applied (clamped into range).
+        viewer.sendSetThreads(3);
+
+        TestSupport.awaitTrue("tile size applied", () -> sm.getTileSize().get() == 128, 5000);
+        TestSupport.awaitTrue("threads applied", () -> sm.getWorkerThreads().get() == 3, 5000);
+    }
+
+    @Test
+    void viewerInputCommandsExecuteOnSender() throws Exception {
+        seedSenderFrame();
+
+        ServerTransport senderTransport = new ServerTransport(0);
+        int port = senderTransport.getPort();
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        viewer.connect("localhost", port);
+        TestSupport.awaitTrue("connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm); // establishes native/display resolution for scaling
+
+        viewer.sendMove(640, 360);
+        viewer.sendLeftDown();
+        viewer.sendLeftUp();
+        viewer.sendRightDown();
+        viewer.sendRightUp();
+        viewer.sendScroll(-3);
+        viewer.sendKeyDown(65);
+        viewer.sendKeyUp(65);
+        viewer.sendKeyPress(66);
+
+        TestSupport.awaitTrue("all commands executed", () -> input.calls.size() >= 10, 5000);
+
+        assertEquals("move 960:540", input.calls.get(0));
+        assertEquals("press 1024", input.calls.get(1));
+        assertEquals("release 1024", input.calls.get(2));
+        assertEquals("press 4096", input.calls.get(3));
+        assertEquals("release 4096", input.calls.get(4));
+        assertEquals("wheel -3", input.calls.get(5));
+        assertEquals("keyPress 65", input.calls.get(6));
+        assertEquals("keyRelease 65", input.calls.get(7));
+        assertEquals("keyPress 66", input.calls.get(8));
+        assertEquals("keyRelease 66", input.calls.get(9));
+    }
+
+    /** Registers runners/transports for cleanup and starts the runner threads. */
+    private void start(LoopRunner... loopRunners) {
+        for (LoopRunner r : loopRunners) {
+            runners.add(r);
+            if (r instanceof ServerTransport || r instanceof ClientTransport) {
+                transports.add(r);
+            }
+        }
+        TestSupport.startThreads(loopRunners);
+    }
+
+    private static void seedSenderFrame() {
+        SenderMemory sm = SenderMemory.getInstance();
+        sm.getScreenX().set(1920);
+        sm.getScreenY().set(1080);
+        sm.getOutputWidth().set(1280);
+        sm.getOutputHeight().set(720);
+        sm.getTileSize().set(64);
+        sm.getCodecType().set(Protocol.TYPE_JPG);
+        sm.getMouseX().set(100);
+        sm.getMouseY().set(200);
+
+        byte[] jpeg = new byte[32];
+        for (int i = 0; i < jpeg.length; i++) {
+            jpeg[i] = (byte) i;
+        }
+        FrameData frame = new FrameData(
+                new byte[][]{jpeg},
+                new int[]{Protocol.TYPE_JPG},
+                new boolean[]{true},
+                1, 1, 64, 64, 64);
+        sm.getFrame().set(frame);
+        sm.getGeneration().set(1);
+    }
+
+    private static void sendDumpUntilFrame(ViewerConnection viewer, ViewerMemory vm)
+            throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline) {
+            viewer.sendDump();
+            if (vm.getFrameVersion().get() > 0) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        fail("viewer never received a frame");
+    }
+}

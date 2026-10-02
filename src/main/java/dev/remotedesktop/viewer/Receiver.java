@@ -8,17 +8,17 @@ import java.util.Arrays;
 import java.util.function.Consumer;
 
 /**
- * Receives host-to-viewer messages ({@code CUR}, {@code RES}, {@code DSP},
+ * Receives sender-to-viewer messages ({@code CUR}, {@code RES}, {@code DSP},
  * {@code SCR}) and dispatches parsed {@link Message}s.
  */
-public final class ViewerReceiver {
+public final class Receiver {
 
     private final FrameBuffer buffer = new FrameBuffer();
 
     /** Receives each parsed message. Dummy by default. */
     private Consumer<Message> messageDispatcher = m -> {};
 
-    public ViewerReceiver() {
+    public Receiver() {
         buffer.setFrameDispatcher(this::onFrame);
     }
 
@@ -42,6 +42,10 @@ public final class ViewerReceiver {
         if (payload.length < 3) {
             return null;
         }
+        // TILE is a 4-character prefix; check it before the 3-char switch.
+        if (payload.length >= 4 && startsWith(payload, Protocol.TILE)) {
+            return parseTileSize(payload);
+        }
         String prefix = new String(payload, 0, 3, StandardCharsets.US_ASCII);
         switch (prefix) {
             case Protocol.CUR: {
@@ -60,11 +64,18 @@ public final class ViewerReceiver {
                 return parseSubImage(payload);
             case Protocol.FRM:
                 return new Message.FrameEnd();
-            case Protocol.TILE:
-                return parseTileSize(payload);
             default:
                 return null;
         }
+    }
+
+    private static boolean startsWith(byte[] payload, String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (payload[i] != (byte) s.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int[] parseXY(byte[] payload, int off) {
@@ -88,7 +99,8 @@ public final class ViewerReceiver {
     }
 
     private static Message.TileSize parseTileSize(byte[] payload) {
-        String s = new String(payload, 3, payload.length - 3, StandardCharsets.US_ASCII);
+        String s = new String(payload, Protocol.TILE.length(), payload.length - Protocol.TILE.length(),
+                StandardCharsets.US_ASCII);
         try {
             return new Message.TileSize(Integer.parseInt(s));
         } catch (NumberFormatException e) {

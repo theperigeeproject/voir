@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -7,16 +7,16 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Singleton holding the host's screenshot buffers, frame output, and
+ * Singleton holding the sender's screenshot buffers, frame output, and
  * harvesting controls.
  *
  * <p>Double-buffered ping-pong: two holders alternate roles. The harvester
  * writes to the back buffer, then swaps; consumers always read the front
  * buffer and never observe a half-written frame.</p>
  */
-public final class HostMemory {
+public final class SenderMemory {
 
-    private static final HostMemory INSTANCE = new HostMemory();
+    private static final SenderMemory INSTANCE = new SenderMemory();
 
     private final AtomicReference<BufferedImage> bufferA = new AtomicReference<>();
     private final AtomicReference<BufferedImage> bufferB = new AtomicReference<>();
@@ -42,6 +42,10 @@ public final class HostMemory {
     /** Tile edge length in pixels. */
     private final AtomicInteger tileSize = new AtomicInteger(256);
 
+    /** Number of worker threads used for tile compare/compress. */
+    private final AtomicInteger workerThreads =
+            new AtomicInteger(Runtime.getRuntime().availableProcessors());
+
     /** Output codec mode: {@code TYPE_JPG}, {@code TYPE_PNG}, or {@code TYPE_MIXED}. */
     private final AtomicInteger codecType = new AtomicInteger(0);
 
@@ -51,7 +55,7 @@ public final class HostMemory {
     /** When true, harvesting/compression is skipped. Off by default. */
     private final AtomicBoolean skipHarvesting = new AtomicBoolean(false);
 
-    /** When true, the host shuts down. Off by default. */
+    /** When true, the sender shuts down. Off by default. */
     private final AtomicBoolean killswitch = new AtomicBoolean(false);
 
     /** Screen dimensions. */
@@ -66,10 +70,10 @@ public final class HostMemory {
     private final AtomicInteger mouseX = new AtomicInteger(0);
     private final AtomicInteger mouseY = new AtomicInteger(0);
 
-    private HostMemory() {
+    private SenderMemory() {
     }
 
-    public static HostMemory getInstance() {
+    public static SenderMemory getInstance() {
         return INSTANCE;
     }
 
@@ -118,6 +122,10 @@ public final class HostMemory {
 
     public AtomicInteger getTileSize() {
         return tileSize;
+    }
+
+    public AtomicInteger getWorkerThreads() {
+        return workerThreads;
     }
 
     public AtomicInteger getCodecType() {

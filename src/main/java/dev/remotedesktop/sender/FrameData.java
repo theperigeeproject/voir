@@ -1,8 +1,8 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 /**
  * Immutable snapshot of one compressed frame, published atomically by the
- * {@link Compressor} and consumed by the {@link HostConnection}.
+ * {@link Compressor} and consumed by the {@link SenderConnection}.
  *
  * <p>Bundling the buffers, per-tile types, and changed flags into a single
  * object prevents the transmitter from observing a torn frame (where the

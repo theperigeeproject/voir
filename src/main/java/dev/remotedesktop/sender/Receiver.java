@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import dev.remotedesktop.protocol.Command;
 import dev.remotedesktop.protocol.FrameBuffer;
@@ -7,16 +7,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
 /**
- * Receives viewer-to-host commands and dispatches parsed {@link Command}s.
+ * Receives viewer-to-sender commands and dispatches parsed {@link Command}s.
  */
-public final class HostReceiver {
+public final class Receiver {
 
     private final FrameBuffer buffer = new FrameBuffer();
 
     /** Receives each parsed command. Dummy by default. */
     private Consumer<Command> commandDispatcher = c -> {};
 
-    public HostReceiver() {
+    public Receiver() {
         buffer.setFrameDispatcher(this::onFrame);
     }
 
@@ -69,6 +69,9 @@ public final class HostReceiver {
         }
         if (s.startsWith(Protocol.SETCODEC)) {
             return parseSetCodec(s);
+        }
+        if (s.startsWith(Protocol.SETTHREADS)) {
+            return parseSetThreads(s);
         }
         return null;
     }
@@ -129,6 +132,15 @@ public final class HostReceiver {
             return new Command.SetCodec(Command.Codec.MIXED);
         }
         return null;
+    }
+
+    private static Command.SetThreads parseSetThreads(String s) {
+        // "SETTHREADS{n}"
+        try {
+            return new Command.SetThreads(Integer.parseInt(s.substring(Protocol.SETTHREADS.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private static Command.Key parseKey(String s) {

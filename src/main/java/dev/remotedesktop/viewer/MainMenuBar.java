@@ -13,24 +13,29 @@ import javax.swing.JRadioButtonMenuItem;
  * The viewer's main menu bar: "File" (Connect, Exit), "Operations"
  * (AUTO, STOP, DUMP), "View" (incremental paint toggle), and "Settings"
  * (tile size, codec).
+ *
+ * <p>The "Connect" item only appears when the viewer is backed by a client
+ * transport (i.e. it can dial). A server-transport viewer simply waits for the
+ * sender to connect.</p>
  */
 public final class MainMenuBar extends JMenuBar {
 
-    public MainMenuBar(ConnectableViewerConnection connection) {
+    public MainMenuBar(ViewerConnection connection) {
         add(buildFileMenu(connection));
         add(buildOperationsMenu(connection));
         add(buildViewMenu());
         add(buildSettingsMenu(connection));
     }
 
-    private JMenu buildFileMenu(ConnectableViewerConnection connection) {
+    private JMenu buildFileMenu(ViewerConnection connection) {
         JMenu fileMenu = new JMenu("File");
 
-        JMenuItem connectItem = new JMenuItem("Connect");
-        connectItem.addActionListener(e -> promptAndConnect(connection));
-        fileMenu.add(connectItem);
-
-        fileMenu.addSeparator();
+        if (connection instanceof ConnectableViewerConnection connectable) {
+            JMenuItem connectItem = new JMenuItem("Connect");
+            connectItem.addActionListener(e -> promptAndConnect(connectable));
+            fileMenu.add(connectItem);
+            fileMenu.addSeparator();
+        }
 
         JMenuItem exitItem = new JMenuItem("Exit");
         exitItem.addActionListener(e -> System.exit(0));
@@ -39,7 +44,7 @@ public final class MainMenuBar extends JMenuBar {
         return fileMenu;
     }
 
-    private JMenu buildOperationsMenu(ConnectableViewerConnection connection) {
+    private JMenu buildOperationsMenu(ViewerConnection connection) {
         JMenu opsMenu = new JMenu("Operations");
 
         JMenuItem autoItem = new JMenuItem("AUTO");
@@ -69,15 +74,15 @@ public final class MainMenuBar extends JMenuBar {
         return viewMenu;
     }
 
-    private JMenu buildSettingsMenu(ConnectableViewerConnection connection) {
+    private JMenu buildSettingsMenu(ViewerConnection connection) {
         JMenu settingsMenu = new JMenu("Settings");
 
         JMenu tileMenu = new JMenu("Tile size");
         ButtonGroup tileGroup = new ButtonGroup();
-        int[] tileSizes = {16, 64, 256};
-        for (int size : tileSizes) {
+        for (dev.remotedesktop.protocol.TileSize t : dev.remotedesktop.protocol.TileSize.values()) {
+            int size = t.size();
             JRadioButtonMenuItem item = new JRadioButtonMenuItem(size + "x" + size);
-            item.setSelected(size == 256);
+            item.setSelected(t == dev.remotedesktop.protocol.TileSize.DEFAULT);
             item.addActionListener(e -> connection.sendSetTileSize(size));
             tileGroup.add(item);
             tileMenu.add(item);
@@ -101,7 +106,34 @@ public final class MainMenuBar extends JMenuBar {
         codecMenu.add(mixedItem);
         settingsMenu.add(codecMenu);
 
+        JMenuItem threadsItem = new JMenuItem("Worker threads...");
+        threadsItem.addActionListener(e -> promptAndSetThreads(connection));
+        settingsMenu.add(threadsItem);
+
         return settingsMenu;
+    }
+
+    private void promptAndSetThreads(ViewerConnection connection) {
+        String input = (String) JOptionPane.showInputDialog(
+                this,
+                "Worker threads (1-256):",
+                "Worker threads",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                null,
+                String.valueOf(Runtime.getRuntime().availableProcessors()));
+        if (input == null) {
+            return; // canceled
+        }
+        int n;
+        try {
+            n = Integer.parseInt(input.trim());
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Invalid number.", "Error",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        connection.sendSetThreads(n);
     }
 
     private void promptAndConnect(ConnectableViewerConnection connection) {
@@ -112,7 +144,7 @@ public final class MainMenuBar extends JMenuBar {
                 JOptionPane.QUESTION_MESSAGE,
                 null,
                 null,
-                dev.remotedesktop.transport.ClientTransport.DEFAULT_HOST);
+                connection.getHost());
         if (host == null) {
             return; // canceled
         }
@@ -128,7 +160,7 @@ public final class MainMenuBar extends JMenuBar {
                 JOptionPane.QUESTION_MESSAGE,
                 null,
                 null,
-                String.valueOf(dev.remotedesktop.transport.ClientTransport.DEFAULT_PORT));
+                String.valueOf(connection.getPort()));
         if (portStr == null) {
             return; // canceled
         }

@@ -1,4 +1,4 @@
-package dev.remotedesktop.host;
+package dev.remotedesktop.sender;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,8 +80,35 @@ class TileComparatorTest {
         assertTrue(changed[0]);
     }
 
+    @Test
+    void byteLayoutAgreesWithSequentialOracle() {
+        BufferedImageComparator oracle = new BufferedImageComparator();
+        TileGrid grid = new TileGrid(512, 512, 256);
+        TileComparator cmp = new TileComparator(grid, pool);
+        BufferedImage a = image(512, 512, BufferedImage.TYPE_3BYTE_BGR);
+        BufferedImage b = image(512, 512, BufferedImage.TYPE_3BYTE_BGR);
+
+        boolean[] changed = cmp.compare(a, b);
+        assertEquals(0, oracle.compare(a, b));
+        for (boolean c : changed) {
+            assertFalse(c);
+        }
+
+        b.setRGB(300, 300, 0xFF000000); // tile (1,1) = index 3
+        changed = cmp.compare(a, b);
+        assertEquals(-1, oracle.compare(a, b));
+        assertTrue(changed[3]);
+        assertFalse(changed[0]);
+        assertFalse(changed[1]);
+        assertFalse(changed[2]);
+    }
+
     private static BufferedImage image(int w, int h) {
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        return image(w, h, BufferedImage.TYPE_INT_ARGB);
+    }
+
+    private static BufferedImage image(int w, int h, int type) {
+        BufferedImage img = new BufferedImage(w, h, type);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 img.setRGB(x, y, 0xFF808080);

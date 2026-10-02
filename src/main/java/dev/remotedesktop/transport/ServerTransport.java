@@ -51,7 +51,35 @@ public final class ServerTransport extends LoopRunner implements TransportSource
     }
 
     @Override
+    protected void handleException(Exception e) {
+        // A closed server socket during shutdown is expected; swallow the noise.
+        if (e instanceof IOException && serverSocket.isClosed()) {
+            return;
+        }
+        super.handleException(e);
+    }
+
+    @Override
     public Transport current() {
         return current;
+    }
+
+    /** The actual port this server is listening on (useful when bound to port 0). */
+    public int getPort() {
+        return serverSocket.getLocalPort();
+    }
+
+    /** Closes the listening socket and any active connection. */
+    public void close() {
+        try {
+            serverSocket.close();
+        } catch (IOException ignored) {
+            // Ignore.
+        }
+        Transport t = current;
+        if (t != null) {
+            t.close();
+        }
+        current = null;
     }
 }
