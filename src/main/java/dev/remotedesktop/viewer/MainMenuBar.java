@@ -48,7 +48,10 @@ public final class MainMenuBar extends JMenuBar {
         JMenu opsMenu = new JMenu("Operations");
 
         JMenuItem autoItem = new JMenuItem("AUTO");
-        autoItem.addActionListener(e -> connection.sendAuto());
+        autoItem.addActionListener(e -> {
+            connection.sendAuto();
+            connection.sendDump();
+        });
         opsMenu.add(autoItem);
 
         JMenuItem stopItem = new JMenuItem("STOP");
