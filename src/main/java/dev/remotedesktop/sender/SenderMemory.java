@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * Singleton holding the sender's screenshot buffers, frame output, and
@@ -52,11 +53,26 @@ public final class SenderMemory {
     /** Scale-down factor as % of original size (1-100). */
     private final AtomicInteger compressionScaleDown = new AtomicInteger(100);
 
+    /** Harvest (screen capture) loop interval in milliseconds. */
+    private final AtomicInteger harvestIntervalMs = new AtomicInteger(250);
+
+    /** Compression loop interval in milliseconds. */
+    private final AtomicInteger compressionIntervalMs = new AtomicInteger(150);
+
+    /** Cursor tracking loop interval in milliseconds. */
+    private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
+
     /** When true, harvesting/compression is skipped. Off by default. */
     private final AtomicBoolean skipHarvesting = new AtomicBoolean(false);
 
     /** Whether a viewer is currently connected (drives harvest skipping). */
     private final AtomicBoolean clientConnected = new AtomicBoolean(false);
+
+    /** Whether automatic streaming is enabled (AUTO received, STOP not yet). */
+    private final AtomicBoolean autoSend = new AtomicBoolean(false);
+
+    /** The current connection's transmitter (set on connect, null on disconnect). */
+    private final AtomicReference<Transmitter> transmitter = new AtomicReference<>();
 
     /** When true, the sender shuts down. Off by default. */
     private final AtomicBoolean killswitch = new AtomicBoolean(false);
@@ -123,6 +139,18 @@ public final class SenderMemory {
         return compressionScaleDown;
     }
 
+    public AtomicInteger getHarvestIntervalMs() {
+        return harvestIntervalMs;
+    }
+
+    public AtomicInteger getCompressionIntervalMs() {
+        return compressionIntervalMs;
+    }
+
+    public AtomicInteger getCursorIntervalMs() {
+        return cursorIntervalMs;
+    }
+
     public AtomicInteger getTileSize() {
         return tileSize;
     }
@@ -141,6 +169,26 @@ public final class SenderMemory {
 
     public AtomicBoolean getClientConnected() {
         return clientConnected;
+    }
+
+    public AtomicBoolean getAutoSend() {
+        return autoSend;
+    }
+
+    public AtomicReference<Transmitter> getTransmitter() {
+        return transmitter;
+    }
+
+    /** Acquires the transmit lock, blocking briefly until the socket is free. */
+    public void acquireTransmitting() {
+        while (!transmitting.compareAndSet(false, true)) {
+            LockSupport.parkNanos(100_000);
+        }
+    }
+
+    /** Releases the transmit lock. */
+    public void releaseTransmitting() {
+        transmitting.set(false);
     }
 
     public AtomicBoolean getKillswitch() {

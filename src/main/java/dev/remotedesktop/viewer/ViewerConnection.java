@@ -295,6 +295,54 @@ public class ViewerConnection extends LoopRunner {
         }
     }
 
+    /** Sends a {@code SETQUALITY{n}} command (request JPEG quality change). */
+    public void sendSetQuality(int quality) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetQuality(quality);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETHARVEST{ms}} command (request harvest interval change). */
+    public void sendSetHarvestInterval(int ms) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetHarvestInterval(ms);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETCOMPRESS{ms}} command (request compression interval change). */
+    public void sendSetCompressInterval(int ms) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetCompressInterval(ms);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETCURSOR{ms}} command (request cursor tracking interval change). */
+    public void sendSetCursorInterval(int ms) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetCursorInterval(ms);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
     /** Scales a display-space coordinate to native-space. */
     private int scale(int value, int fromSize, int toSize) {
         if (fromSize <= 0 || toSize <= 0) {

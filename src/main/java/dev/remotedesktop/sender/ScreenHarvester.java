@@ -32,6 +32,7 @@ public final class ScreenHarvester extends SenderLoopRunner {
 
     @Override
     protected void tick() {
+        sleepMs.set(memory.getHarvestIntervalMs().get());
         BufferedImage frame = robot.createScreenCapture(screen);
         memory.setBack(frame);
         memory.swap();

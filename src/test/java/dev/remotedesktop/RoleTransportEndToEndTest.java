@@ -59,6 +59,11 @@ class RoleTransportEndToEndTest {
         sm.getCompressionQuality().set(70);
         sm.getCompressionScaleDown().set(100);
         sm.getWorkerThreads().set(Runtime.getRuntime().availableProcessors());
+        sm.getHarvestIntervalMs().set(250);
+        sm.getCompressionIntervalMs().set(150);
+        sm.getCursorIntervalMs().set(50);
+        sm.getAutoSend().set(false);
+        sm.getTransmitter().set(null);
 
         ViewerMemory vm = ViewerMemory.getInstance();
         vm.getDisplayWidth().set(0);
@@ -227,6 +232,49 @@ class RoleTransportEndToEndTest {
 
         TestSupport.awaitTrue("tile size applied", () -> sm.getTileSize().get() == 128, 5000);
         TestSupport.awaitTrue("threads applied", () -> sm.getWorkerThreads().get() == 3, 5000);
+    }
+
+    @Test
+    void senderAppliesQualityAndIntervalCommands() throws Exception {
+        seedSenderFrame();
+
+        ServerTransport senderTransport = new ServerTransport(0);
+        int port = senderTransport.getPort();
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        viewer.connect("localhost", port);
+        TestSupport.awaitTrue("connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm);
+
+        SenderMemory sm = SenderMemory.getInstance();
+
+        viewer.sendSetQuality(42);
+        viewer.sendSetHarvestInterval(333);
+        viewer.sendSetCompressInterval(222);
+        viewer.sendSetCursorInterval(11);
+
+        TestSupport.awaitTrue("quality applied", () -> sm.getCompressionQuality().get() == 42, 5000);
+        TestSupport.awaitTrue("harvest applied", () -> sm.getHarvestIntervalMs().get() == 333, 5000);
+        TestSupport.awaitTrue("compression applied", () -> sm.getCompressionIntervalMs().get() == 222, 5000);
+        TestSupport.awaitTrue("cursor applied", () -> sm.getCursorIntervalMs().get() == 11, 5000);
+
+        // Out-of-range values are clamped.
+        viewer.sendSetQuality(999);
+        viewer.sendSetHarvestInterval(0);
+        viewer.sendSetCompressInterval(999999);
+        viewer.sendSetCursorInterval(-5);
+
+        TestSupport.awaitTrue("quality clamped", () -> sm.getCompressionQuality().get() == 100, 5000);
+        TestSupport.awaitTrue("harvest clamped", () -> sm.getHarvestIntervalMs().get() == 1, 5000);
+        TestSupport.awaitTrue("compression clamped", () -> sm.getCompressionIntervalMs().get() == 10000, 5000);
+        TestSupport.awaitTrue("cursor clamped", () -> sm.getCursorIntervalMs().get() == 1, 5000);
     }
 
     @Test

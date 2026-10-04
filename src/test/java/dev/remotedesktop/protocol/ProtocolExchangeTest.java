@@ -98,6 +98,29 @@ class ProtocolExchangeTest {
     }
 
     @Test
+    void qualityAndIntervalCommandsRoundTrip() throws IOException {
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        dev.remotedesktop.viewer.Transmitter viewerTransmitter = new dev.remotedesktop.viewer.Transmitter(wire);
+
+        dev.remotedesktop.sender.Receiver senderReceiver = new dev.remotedesktop.sender.Receiver();
+        List<Command> commands = new ArrayList<>();
+        senderReceiver.setCommandDispatcher(commands::add);
+
+        viewerTransmitter.sendSetQuality(42);
+        viewerTransmitter.sendSetHarvestInterval(333);
+        viewerTransmitter.sendSetCompressInterval(222);
+        viewerTransmitter.sendSetCursorInterval(11);
+
+        senderReceiver.accept(wire.toByteArray());
+
+        assertEquals(4, commands.size());
+        assertEquals(new Command.SetQuality(42), commands.get(0));
+        assertEquals(new Command.SetHarvestInterval(333), commands.get(1));
+        assertEquals(new Command.SetCompressInterval(222), commands.get(2));
+        assertEquals(new Command.SetCursorInterval(11), commands.get(3));
+    }
+
+    @Test
     void senderMessagesReachViewerReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         dev.remotedesktop.sender.Transmitter senderTransmitter = new dev.remotedesktop.sender.Transmitter(wire);

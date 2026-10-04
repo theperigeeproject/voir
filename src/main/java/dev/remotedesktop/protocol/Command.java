@@ -35,6 +35,18 @@ public interface Command {
     /** Request a worker-thread count change: {@code SETTHREADS{n}}. */
     record SetThreads(int n) implements Command {}
 
+    /** Request a JPEG compression quality change: {@code SETQUALITY{n}} (1-100). */
+    record SetQuality(int quality) implements Command {}
+
+    /** Request a harvest (screen capture) interval change: {@code SETHARVEST{ms}}. */
+    record SetHarvestInterval(int ms) implements Command {}
+
+    /** Request a compression interval change: {@code SETCOMPRESS{ms}}. */
+    record SetCompressInterval(int ms) implements Command {}
+
+    /** Request a cursor tracking interval change: {@code SETCURSOR{ms}}. */
+    record SetCursorInterval(int ms) implements Command {}
+
     /** Keyboard event: {@code VKEY}:{@code DOWN}/{@code UP}/{@code PRSS}:{VK}. */
     record Key(KeyAction action, int vk) implements Command {}
 

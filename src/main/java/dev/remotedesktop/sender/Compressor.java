@@ -71,6 +71,7 @@ public final class Compressor extends SenderLoopRunner {
 
     @Override
     protected void tick() {
+        sleepMs.set(memory.getCompressionIntervalMs().get());
         if (memory.getTransmitting().get()) {
             return;
         }

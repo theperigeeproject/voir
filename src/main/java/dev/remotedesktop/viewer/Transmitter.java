@@ -103,6 +103,26 @@ public final class Transmitter {
         send(Protocol.SETTHREADS + n);
     }
 
+    /** Sends {@code SETQUALITY{n}} — request a JPEG quality change. */
+    public void sendSetQuality(int quality) throws IOException {
+        send(Protocol.SETQUALITY + quality);
+    }
+
+    /** Sends {@code SETHARVEST{ms}} — request a harvest interval change. */
+    public void sendSetHarvestInterval(int ms) throws IOException {
+        send(Protocol.SETHARVEST + ms);
+    }
+
+    /** Sends {@code SETCOMPRESS{ms}} — request a compression interval change. */
+    public void sendSetCompressInterval(int ms) throws IOException {
+        send(Protocol.SETCOMPRESS + ms);
+    }
+
+    /** Sends {@code SETCURSOR{ms}} — request a cursor tracking interval change. */
+    public void sendSetCursorInterval(int ms) throws IOException {
+        send(Protocol.SETCURSOR + ms);
+    }
+
     private void send(String command) throws IOException {
         out.write(encoder.encode(command.getBytes(StandardCharsets.US_ASCII)));
         out.flush();

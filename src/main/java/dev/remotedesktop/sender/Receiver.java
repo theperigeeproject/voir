@@ -73,6 +73,18 @@ public final class Receiver {
         if (s.startsWith(Protocol.SETTHREADS)) {
             return parseSetThreads(s);
         }
+        if (s.startsWith(Protocol.SETQUALITY)) {
+            return parseSetQuality(s);
+        }
+        if (s.startsWith(Protocol.SETHARVEST)) {
+            return parseSetHarvest(s);
+        }
+        if (s.startsWith(Protocol.SETCOMPRESS)) {
+            return parseSetCompress(s);
+        }
+        if (s.startsWith(Protocol.SETCURSOR)) {
+            return parseSetCursor(s);
+        }
         return null;
     }
 
@@ -138,6 +150,42 @@ public final class Receiver {
         // "SETTHREADS{n}"
         try {
             return new Command.SetThreads(Integer.parseInt(s.substring(Protocol.SETTHREADS.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetQuality parseSetQuality(String s) {
+        // "SETQUALITY{n}"
+        try {
+            return new Command.SetQuality(Integer.parseInt(s.substring(Protocol.SETQUALITY.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetHarvestInterval parseSetHarvest(String s) {
+        // "SETHARVEST{ms}"
+        try {
+            return new Command.SetHarvestInterval(Integer.parseInt(s.substring(Protocol.SETHARVEST.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetCompressInterval parseSetCompress(String s) {
+        // "SETCOMPRESS{ms}"
+        try {
+            return new Command.SetCompressInterval(Integer.parseInt(s.substring(Protocol.SETCOMPRESS.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetCursorInterval parseSetCursor(String s) {
+        // "SETCURSOR{ms}"
+        try {
+            return new Command.SetCursorInterval(Integer.parseInt(s.substring(Protocol.SETCURSOR.length())));
         } catch (NumberFormatException e) {
             return null;
         }

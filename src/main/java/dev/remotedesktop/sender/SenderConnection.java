@@ -23,15 +23,8 @@ public final class SenderConnection extends SenderLoopRunner {
     private Receiver receiver;
     private Transmitter transmitter;
 
-    /** Whether automatic streaming is enabled. */
-    private boolean autoSend = false;
-
     /** Generation of the last frame sent (to avoid resending unchanged frames). */
     private long lastSentGeneration = -1;
-
-    /** Last sent cursor position (to avoid resending unchanged cursor). */
-    private int lastSentCursorX = -1;
-    private int lastSentCursorY = -1;
 
     /** Last sent resolution/desktop dimensions. */
     private int lastSentResX = -1;
@@ -65,22 +58,20 @@ public final class SenderConnection extends SenderLoopRunner {
 
         readIncoming(transport);
 
-        if (autoSend) {
+        if (memory.getAutoSend().get()) {
             sendResolutionIfChanged();
             sendDesktopResolutionIfChanged();
             sendTileSizeIfChanged();
             sendLatestFrame();
-            sendCursorIfChanged();
         }
     }
 
     private void resetSession() {
         receiver = null;
         transmitter = null;
-        autoSend = false;
+        memory.getAutoSend().set(false);
+        memory.getTransmitter().set(null);
         lastSentGeneration = -1;
-        lastSentCursorX = -1;
-        lastSentCursorY = -1;
         lastSentResX = -1;
         lastSentResY = -1;
         lastSentDspX = -1;
@@ -104,6 +95,7 @@ public final class SenderConnection extends SenderLoopRunner {
             if (receiver == null) {
                 receiver = new Receiver();
                 transmitter = new Transmitter(transport.getOutputStream());
+                memory.getTransmitter().set(transmitter);
                 receiver.setCommandDispatcher(this::onCommand);
             }
             receiver.accept(buf);
@@ -116,9 +108,9 @@ public final class SenderConnection extends SenderLoopRunner {
         if (command instanceof Command.Dump) {
             sendDump();
         } else if (command instanceof Command.Auto) {
-            autoSend = true;
+            memory.getAutoSend().set(true);
         } else if (command instanceof Command.Stop) {
-            autoSend = false;
+            memory.getAutoSend().set(false);
         } else if (command instanceof Command.Move m) {
             input.mouseMove(m.x(), m.y());
         } else if (command instanceof Command.MouseButton b) {
@@ -139,6 +131,14 @@ public final class SenderConnection extends SenderLoopRunner {
         } else if (command instanceof Command.SetThreads th) {
             // Clamp to a sane positive range.
             memory.getWorkerThreads().set(Math.max(1, Math.min(256, th.n())));
+        } else if (command instanceof Command.SetQuality q) {
+            memory.getCompressionQuality().set(Math.max(1, Math.min(100, q.quality())));
+        } else if (command instanceof Command.SetHarvestInterval h) {
+            memory.getHarvestIntervalMs().set(clampInterval(h.ms()));
+        } else if (command instanceof Command.SetCompressInterval c) {
+            memory.getCompressionIntervalMs().set(clampInterval(c.ms()));
+        } else if (command instanceof Command.SetCursorInterval cu) {
+            memory.getCursorIntervalMs().set(clampInterval(cu.ms()));
         } else if (command instanceof Command.SetCodec c) {
             memory.getCodecType().set(switch (c.codec()) {
                 case JPG -> Protocol.TYPE_JPG;
@@ -226,21 +226,6 @@ public final class SenderConnection extends SenderLoopRunner {
         }
     }
 
-    private void sendCursorIfChanged() {
-        int x = memory.getMouseX().get();
-        int y = memory.getMouseY().get();
-        if (x == lastSentCursorX && y == lastSentCursorY) {
-            return;
-        }
-        try {
-            transmitter.sendCursor(x, y);
-            lastSentCursorX = x;
-            lastSentCursorY = y;
-        } catch (IOException e) {
-            closeTransport();
-        }
-    }
-
     /**
      * Sends only the tiles that changed since the last frame (dirty-rectangle
      * streaming). Unchanged tiles are omitted entirely; the viewer retains its
@@ -255,8 +240,8 @@ public final class SenderConnection extends SenderLoopRunner {
         if (frame == null) {
             return;
         }
+        memory.acquireTransmitting();
         try {
-            memory.getTransmitting().set(true);
             for (int r = 0; r < frame.rows; r++) {
                 int y = r * frame.tileSize;
                 int h = Math.min(frame.tileSize, frame.height - y);
@@ -275,7 +260,7 @@ public final class SenderConnection extends SenderLoopRunner {
         } catch (IOException e) {
             closeTransport();
         } finally {
-            memory.getTransmitting().set(false);
+            memory.releaseTransmitting();
         }
     }
 
@@ -285,8 +270,8 @@ public final class SenderConnection extends SenderLoopRunner {
         if (frame == null) {
             return;
         }
+        memory.acquireTransmitting();
         try {
-            memory.getTransmitting().set(true);
             for (int r = 0; r < frame.rows; r++) {
                 int y = r * frame.tileSize;
                 int h = Math.min(frame.tileSize, frame.height - y);
@@ -301,8 +286,13 @@ public final class SenderConnection extends SenderLoopRunner {
         } catch (IOException e) {
             closeTransport();
         } finally {
-            memory.getTransmitting().set(false);
+            memory.releaseTransmitting();
         }
+    }
+
+    /** Clamps an interval value to the supported 1..10000 ms range. */
+    private static int clampInterval(int ms) {
+        return Math.max(1, Math.min(10000, ms));
     }
 
     private void closeTransport() {

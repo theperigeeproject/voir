@@ -22,6 +22,10 @@ public final class Protocol {
     public static final String SETTILE = "SETTILE";
     public static final String SETCODEC = "SETCODEC";
     public static final String SETTHREADS = "SETTHREADS";
+    public static final String SETQUALITY = "SETQUALITY";
+    public static final String SETHARVEST = "SETHARVEST";
+    public static final String SETCOMPRESS = "SETCOMPRESS";
+    public static final String SETCURSOR = "SETCURSOR";
 
     public static final String DOWN = "DOWN";
     public static final String UP = "UP";

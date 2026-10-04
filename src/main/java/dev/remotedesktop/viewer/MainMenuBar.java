@@ -113,6 +113,22 @@ public final class MainMenuBar extends JMenuBar {
         threadsItem.addActionListener(e -> promptAndSetThreads(connection));
         settingsMenu.add(threadsItem);
 
+        JMenuItem qualityItem = new JMenuItem("JPEG quality...");
+        qualityItem.addActionListener(e -> promptAndSetQuality(connection));
+        settingsMenu.add(qualityItem);
+
+        JMenu intervalsMenu = new JMenu("Intervals");
+        JMenuItem harvestItem = new JMenuItem("Harvest interval...");
+        harvestItem.addActionListener(e -> promptAndSetHarvestInterval(connection));
+        JMenuItem compressItem = new JMenuItem("Compression interval...");
+        compressItem.addActionListener(e -> promptAndSetCompressInterval(connection));
+        JMenuItem cursorItem = new JMenuItem("Cursor interval...");
+        cursorItem.addActionListener(e -> promptAndSetCursorInterval(connection));
+        intervalsMenu.add(harvestItem);
+        intervalsMenu.add(compressItem);
+        intervalsMenu.add(cursorItem);
+        settingsMenu.add(intervalsMenu);
+
         return settingsMenu;
     }
 
@@ -137,6 +153,50 @@ public final class MainMenuBar extends JMenuBar {
             return;
         }
         connection.sendSetThreads(n);
+    }
+
+    private void promptAndSetQuality(ViewerConnection connection) {
+        Integer v = promptForInt("JPEG quality (1-100):", "JPEG quality", "70");
+        if (v != null) {
+            connection.sendSetQuality(v);
+        }
+    }
+
+    private void promptAndSetHarvestInterval(ViewerConnection connection) {
+        Integer v = promptForInt("Harvest interval (ms, 1-10000):", "Harvest interval", "250");
+        if (v != null) {
+            connection.sendSetHarvestInterval(v);
+        }
+    }
+
+    private void promptAndSetCompressInterval(ViewerConnection connection) {
+        Integer v = promptForInt("Compression interval (ms, 1-10000):", "Compression interval", "150");
+        if (v != null) {
+            connection.sendSetCompressInterval(v);
+        }
+    }
+
+    private void promptAndSetCursorInterval(ViewerConnection connection) {
+        Integer v = promptForInt("Cursor interval (ms, 1-10000):", "Cursor interval", "50");
+        if (v != null) {
+            connection.sendSetCursorInterval(v);
+        }
+    }
+
+    /** Prompts for an integer, returning null on cancel or invalid input. */
+    private Integer promptForInt(String message, String title, String initial) {
+        String input = (String) JOptionPane.showInputDialog(
+                this, message, title, JOptionPane.QUESTION_MESSAGE, null, null, initial);
+        if (input == null) {
+            return null; // canceled
+        }
+        try {
+            return Integer.parseInt(input.trim());
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Invalid number.", "Error",
+                    JOptionPane.ERROR_MESSAGE);
+            return null;
+        }
     }
 
     private void promptAndConnect(ConnectableViewerConnection connection) {
