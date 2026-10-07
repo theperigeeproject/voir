@@ -35,6 +35,10 @@ public final class ScreenPanel extends JPanel {
         setPreferredSize(new Dimension(1024, 768));
         setBackground(Color.BLACK);
         setFocusable(true);
+        // TAB (and Shift+TAB) are focus-traversal keys by default, so Swing's
+        // KeyboardFocusManager consumes them before our KeyListener sees them.
+        // Disable traversal here so TAB is delivered as a normal key event.
+        setFocusTraversalKeysEnabled(false);
         setDoubleBuffered(true);
 
         Timer timer = new Timer(REPAINT_INTERVAL_MS, e -> repaint());
