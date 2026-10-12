@@ -1,6 +1,7 @@
 package dev.remotedesktop.viewer;
 
 import dev.remotedesktop.ActionCoalescer;
+import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
@@ -35,6 +36,7 @@ public final class InputHandler {
         this.panel = panel;
         this.connection = connection;
         register();
+        registerTabDispatcher();
     }
 
     private void register() {
@@ -112,5 +114,33 @@ public final class InputHandler {
     private void moveTo(Point p) {
         lastMovePoint = p;
         moveCoalescer.fire();
+    }
+
+    /**
+     * Intercepts TAB (and Shift/Ctrl+TAB) before Swing's focus traversal can
+     * consume it. On macOS the screen menu bar defeats
+     * {@code setFocusTraversalKeysEnabled(false)}, so TAB never reaches the
+     * panel's {@link KeyListener}; a {@code KeyEventDispatcher} runs ahead of
+     * focus traversal and forwards TAB directly. Only intercepts while the
+     * panel has focus, so the viewer's own dialogs still tab normally.
+     */
+    private void registerTabDispatcher() {
+        KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(e -> {
+            if (e.getKeyCode() != KeyEvent.VK_TAB) {
+                return false;
+            }
+            if (!panel.hasFocus()) {
+                return false;
+            }
+            if (e.getID() == KeyEvent.KEY_PRESSED) {
+                connection.sendKeyDown(KeyEvent.VK_TAB);
+                return true;
+            }
+            if (e.getID() == KeyEvent.KEY_RELEASED) {
+                connection.sendKeyUp(KeyEvent.VK_TAB);
+                return true;
+            }
+            return false;
+        });
     }
 }
