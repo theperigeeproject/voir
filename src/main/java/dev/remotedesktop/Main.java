@@ -1,5 +1,6 @@
 package dev.remotedesktop;
 
+import dev.remotedesktop.protocol.SuperKeyType;
 import dev.remotedesktop.transport.ClientTransport;
 import dev.remotedesktop.transport.ServerTransport;
 import dev.remotedesktop.transport.TransportSource;
@@ -17,6 +18,7 @@ import dev.remotedesktop.transport.TransportSource;
  *   -host HOST     dial target (client only, ignored by server)
  *   -port PORT     server: listen port · client: dial port
  *   -threads N     sender: worker threads for tile compare/compress (default: CPU cores)
+ *   -superkey T    sender: super-key mapping WIN|MAC|AUTO (default AUTO)
  * </pre>
  */
 public class Main {
@@ -32,7 +34,7 @@ public class Main {
 
         switch (parsed.role) {
             case "sender":
-                dev.remotedesktop.sender.Main.run(transport, parsed.threads);
+                dev.remotedesktop.sender.Main.run(transport, parsed.threads, parsed.superKey);
                 break;
             case "viewer":
                 dev.remotedesktop.viewer.Main.run(transport);
@@ -50,7 +52,7 @@ public class Main {
     }
 
     private static void printUsage() {
-        System.out.println("Usage: java -jar voir.jar <-sender|-viewer> <-server|-client> [-host HOST] [-port PORT] [-threads N]");
+        System.out.println("Usage: java -jar voir.jar <-sender|-viewer> <-server|-client> [-host HOST] [-port PORT] [-threads N] [-superkey WIN|MAC|AUTO]");
         System.out.println("  -sender   this machine shares its screen");
         System.out.println("  -viewer   this machine watches/controls a sender");
         System.out.println("  -server   listen for the peer");
@@ -58,6 +60,7 @@ public class Main {
         System.out.println("  -host     dial target (client only; default localhost)");
         System.out.println("  -port     server: listen port · client: dial port (default 5069)");
         System.out.println("  -threads  sender: worker threads for tile compare/compress (default: CPU cores)");
+        System.out.println("  -superkey sender: super-key mapping WIN|MAC|AUTO (default AUTO)");
     }
 
     /** Parsed command-line arguments. */
@@ -67,6 +70,7 @@ public class Main {
         String host = ClientTransport.DEFAULT_HOST;
         int port = ServerTransport.DEFAULT_PORT;
         int threads = Runtime.getRuntime().availableProcessors();
+        SuperKeyType superKey = SuperKeyType.AUTO;
 
         static Args parse(String[] args) {
             if (args.length < 2) {
@@ -105,6 +109,15 @@ public class Main {
                         try {
                             parsed.threads = Integer.parseInt(args[++i]);
                         } catch (NumberFormatException e) {
+                            return null;
+                        }
+                        break;
+                    case "-superkey":
+                        if (i + 1 >= args.length) {
+                            return null;
+                        }
+                        parsed.superKey = SuperKeyType.parse(args[++i]);
+                        if (parsed.superKey == null) {
                             return null;
                         }
                         break;

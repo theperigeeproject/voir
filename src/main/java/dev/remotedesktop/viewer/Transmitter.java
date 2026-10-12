@@ -2,6 +2,7 @@ package dev.remotedesktop.viewer;
 
 import dev.remotedesktop.protocol.FrameEncoder;
 import dev.remotedesktop.protocol.Protocol;
+import dev.remotedesktop.protocol.SuperKeyType;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -121,6 +122,11 @@ public final class Transmitter {
     /** Sends {@code SETCURSOR{ms}} — request a cursor tracking interval change. */
     public void sendSetCursorInterval(int ms) throws IOException {
         send(Protocol.SETCURSOR + ms);
+    }
+
+    /** Sends {@code SETSUPERKEY{WIN|MAC|AUTO}} — request a super-key mapping change. */
+    public void sendSetSuperKey(SuperKeyType type) throws IOException {
+        send(Protocol.SETSUPERKEY + type.name());
     }
 
     private void send(String command) throws IOException {

@@ -2,6 +2,7 @@ package dev.remotedesktop.sender;
 
 import dev.remotedesktop.GcLoopRunner;
 import dev.remotedesktop.LoopRunner;
+import dev.remotedesktop.protocol.SuperKeyType;
 import dev.remotedesktop.transport.ClientTransport;
 import dev.remotedesktop.transport.TransportSource;
 
@@ -22,12 +23,19 @@ public class Main {
 
     /** Starts the sender role against the given transport source. */
     public static void run(TransportSource transport) {
-        run(transport, Runtime.getRuntime().availableProcessors());
+        run(transport, Runtime.getRuntime().availableProcessors(), SuperKeyType.AUTO);
     }
 
     /** Starts the sender role against the given transport source, with N worker threads. */
     public static void run(TransportSource transport, int workerThreads) {
+        run(transport, workerThreads, SuperKeyType.AUTO);
+    }
+
+    /** Starts the sender role against the given transport source, with N worker threads and a super-key mapping. */
+    public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType) {
         System.out.println("Voir sender starting...");
+
+        SenderMemory.getInstance().getSuperKeyType().set(superKeyType);
 
         if (transport instanceof ClientTransport clientTransport) {
             // Reverse/NAT mode: the sender dials out instead of listening.

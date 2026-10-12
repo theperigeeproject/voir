@@ -1,5 +1,6 @@
 package dev.remotedesktop.sender;
 
+import dev.remotedesktop.protocol.SuperKeyType;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -61,6 +62,9 @@ public final class SenderMemory {
 
     /** Cursor tracking loop interval in milliseconds. */
     private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
+
+    /** Super-key mapping applied when executing keyboard input. */
+    private final AtomicReference<SuperKeyType> superKeyType = new AtomicReference<>(SuperKeyType.AUTO);
 
     /** When true, harvesting/compression is skipped. Off by default. */
     private final AtomicBoolean skipHarvesting = new AtomicBoolean(false);
@@ -149,6 +153,10 @@ public final class SenderMemory {
 
     public AtomicInteger getCursorIntervalMs() {
         return cursorIntervalMs;
+    }
+
+    public AtomicReference<SuperKeyType> getSuperKeyType() {
+        return superKeyType;
     }
 
     public AtomicInteger getTileSize() {

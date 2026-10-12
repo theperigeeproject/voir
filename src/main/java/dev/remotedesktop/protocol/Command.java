@@ -47,6 +47,9 @@ public interface Command {
     /** Request a cursor tracking interval change: {@code SETCURSOR{ms}}. */
     record SetCursorInterval(int ms) implements Command {}
 
+    /** Request a super-key mapping change: {@code SETSUPERKEY{WIN|MAC|AUTO}}. */
+    record SetSuperKey(SuperKeyType type) implements Command {}
+
     /** Keyboard event: {@code VKEY}:{@code DOWN}/{@code UP}/{@code PRSS}:{VK}. */
     record Key(KeyAction action, int vk) implements Command {}
 

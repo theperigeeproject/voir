@@ -1,6 +1,7 @@
 package dev.remotedesktop.viewer;
 
 import dev.remotedesktop.protocol.Command;
+import dev.remotedesktop.protocol.SuperKeyType;
 import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
@@ -108,6 +109,17 @@ public final class MainMenuBar extends JMenuBar {
         codecMenu.add(pngItem);
         codecMenu.add(mixedItem);
         settingsMenu.add(codecMenu);
+
+        JMenu superKeyMenu = new JMenu("Super key");
+        ButtonGroup superKeyGroup = new ButtonGroup();
+        for (SuperKeyType t : SuperKeyType.values()) {
+            JRadioButtonMenuItem item = new JRadioButtonMenuItem(t.name());
+            item.setSelected(t == SuperKeyType.AUTO);
+            item.addActionListener(e -> connection.sendSetSuperKey(t));
+            superKeyGroup.add(item);
+            superKeyMenu.add(item);
+        }
+        settingsMenu.add(superKeyMenu);
 
         JMenuItem threadsItem = new JMenuItem("Worker threads...");
         threadsItem.addActionListener(e -> promptAndSetThreads(connection));

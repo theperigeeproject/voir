@@ -2,6 +2,7 @@ package dev.remotedesktop;
 
 import dev.remotedesktop.protocol.Message;
 import dev.remotedesktop.protocol.Protocol;
+import dev.remotedesktop.protocol.SuperKeyType;
 import dev.remotedesktop.sender.FrameData;
 import dev.remotedesktop.sender.SenderConnection;
 import dev.remotedesktop.sender.SenderMemory;
@@ -10,6 +11,7 @@ import dev.remotedesktop.transport.ServerTransport;
 import dev.remotedesktop.viewer.ConnectableViewerConnection;
 import dev.remotedesktop.viewer.ViewerConnection;
 import dev.remotedesktop.viewer.ViewerMemory;
+import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -62,6 +64,7 @@ class RoleTransportEndToEndTest {
         sm.getHarvestIntervalMs().set(250);
         sm.getCompressionIntervalMs().set(150);
         sm.getCursorIntervalMs().set(50);
+        sm.getSuperKeyType().set(SuperKeyType.AUTO);
         sm.getAutoSend().set(false);
         sm.getTransmitter().set(null);
 
@@ -318,6 +321,54 @@ class RoleTransportEndToEndTest {
         assertEquals("keyRelease 65", input.calls.get(7));
         assertEquals("keyPress 66", input.calls.get(8));
         assertEquals("keyRelease 66", input.calls.get(9));
+    }
+
+    @Test
+    void senderTranslatesSuperKeyAndAppliesCommand() throws Exception {
+        seedSenderFrame();
+        SenderMemory sm = SenderMemory.getInstance();
+        sm.getSuperKeyType().set(SuperKeyType.WIN);
+
+        ServerTransport senderTransport = new ServerTransport(0);
+        int port = senderTransport.getPort();
+        TestSupport.RecordingInputExecutor input = new TestSupport.RecordingInputExecutor();
+        SenderConnection sender = new SenderConnection(senderTransport, input);
+
+        ClientTransport viewerTransport = new ClientTransport("localhost", port, 50);
+        ConnectableViewerConnection viewer = new ConnectableViewerConnection(viewerTransport);
+
+        start(senderTransport, sender, viewerTransport, viewer);
+        viewer.connect("localhost", port);
+        TestSupport.awaitTrue("connected", () -> viewerTransport.current() != null, 5000);
+
+        ViewerMemory vm = ViewerMemory.getInstance();
+        sendDumpUntilFrame(viewer, vm);
+
+        // WIN config: both VK_META (157) and VK_WINDOWS (524) remap to VK_WINDOWS.
+        viewer.sendKeyDown(KeyEvent.VK_META);
+        viewer.sendKeyUp(KeyEvent.VK_META);
+        viewer.sendKeyDown(KeyEvent.VK_WINDOWS);
+        viewer.sendKeyUp(KeyEvent.VK_WINDOWS);
+        TestSupport.awaitTrue("win keys executed", () -> input.calls.size() >= 4, 5000);
+        assertEquals("keyPress 524", input.calls.get(0));
+        assertEquals("keyRelease 524", input.calls.get(1));
+        assertEquals("keyPress 524", input.calls.get(2));
+        assertEquals("keyRelease 524", input.calls.get(3));
+
+        // Switch to MAC via the wire command; both now remap to VK_META (157).
+        viewer.sendSetSuperKey(SuperKeyType.MAC);
+        TestSupport.awaitTrue("superkey mac applied",
+                () -> sm.getSuperKeyType().get() == SuperKeyType.MAC, 5000);
+        viewer.sendKeyDown(KeyEvent.VK_WINDOWS);
+        viewer.sendKeyUp(KeyEvent.VK_WINDOWS);
+        TestSupport.awaitTrue("mac keys executed", () -> input.calls.size() >= 6, 5000);
+        assertEquals("keyPress 157", input.calls.get(4));
+        assertEquals("keyRelease 157", input.calls.get(5));
+
+        // Non-super keys pass through unchanged.
+        viewer.sendKeyDown(65);
+        TestSupport.awaitTrue("plain key executed", () -> input.calls.size() >= 7, 5000);
+        assertEquals("keyPress 65", input.calls.get(6));
     }
 
     /** Registers runners/transports for cleanup and starts the runner threads. */

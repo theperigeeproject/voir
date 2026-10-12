@@ -26,6 +26,7 @@ public final class Protocol {
     public static final String SETHARVEST = "SETHARVEST";
     public static final String SETCOMPRESS = "SETCOMPRESS";
     public static final String SETCURSOR = "SETCURSOR";
+    public static final String SETSUPERKEY = "SETSUPERKEY";
 
     public static final String DOWN = "DOWN";
     public static final String UP = "UP";

@@ -3,6 +3,7 @@ package dev.remotedesktop.sender;
 import dev.remotedesktop.protocol.Command;
 import dev.remotedesktop.protocol.FrameBuffer;
 import dev.remotedesktop.protocol.Protocol;
+import dev.remotedesktop.protocol.SuperKeyType;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
@@ -84,6 +85,9 @@ public final class Receiver {
         }
         if (s.startsWith(Protocol.SETCURSOR)) {
             return parseSetCursor(s);
+        }
+        if (s.startsWith(Protocol.SETSUPERKEY)) {
+            return parseSetSuperKey(s);
         }
         return null;
     }
@@ -189,6 +193,12 @@ public final class Receiver {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    private static Command.SetSuperKey parseSetSuperKey(String s) {
+        // "SETSUPERKEY{WIN|MAC|AUTO}"
+        SuperKeyType type = SuperKeyType.parse(s.substring(Protocol.SETSUPERKEY.length()));
+        return type == null ? null : new Command.SetSuperKey(type);
     }
 
     private static Command.Key parseKey(String s) {

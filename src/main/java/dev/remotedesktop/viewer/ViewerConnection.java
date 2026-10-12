@@ -2,6 +2,7 @@ package dev.remotedesktop.viewer;
 
 import dev.remotedesktop.LoopRunner;
 import dev.remotedesktop.protocol.Message;
+import dev.remotedesktop.protocol.SuperKeyType;
 import dev.remotedesktop.transport.Transport;
 import dev.remotedesktop.transport.TransportSource;
 import java.io.IOException;
@@ -338,6 +339,18 @@ public class ViewerConnection extends LoopRunner {
         }
         try {
             sender.sendSetCursorInterval(ms);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code SETSUPERKEY{WIN|MAC|AUTO}} command (request super-key mapping change). */
+    public void sendSetSuperKey(SuperKeyType type) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetSuperKey(type);
         } catch (IOException e) {
             closeTransport();
         }

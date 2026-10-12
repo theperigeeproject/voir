@@ -2,9 +2,11 @@ package dev.remotedesktop.sender;
 
 import dev.remotedesktop.protocol.Command;
 import dev.remotedesktop.protocol.Protocol;
+import dev.remotedesktop.protocol.SuperKeyType;
 import dev.remotedesktop.transport.Transport;
 import dev.remotedesktop.transport.TransportSource;
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -145,17 +147,20 @@ public final class SenderConnection extends SenderLoopRunner {
                 case PNG -> Protocol.TYPE_PNG;
                 case MIXED -> Protocol.TYPE_MIXED;
             });
+        } else if (command instanceof Command.SetSuperKey s) {
+            memory.getSuperKeyType().set(s.type());
         } else if (command instanceof Command.Key k) {
+            int vk = resolveSuperKey(k.vk());
             switch (k.action()) {
                 case DOWN:
-                    input.keyPress(k.vk());
+                    input.keyPress(vk);
                     break;
                 case UP:
-                    input.keyRelease(k.vk());
+                    input.keyRelease(vk);
                     break;
                 case PRESS:
-                    input.keyPress(k.vk());
-                    input.keyRelease(k.vk());
+                    input.keyPress(vk);
+                    input.keyRelease(vk);
                     break;
             }
         }
@@ -293,6 +298,19 @@ public final class SenderConnection extends SenderLoopRunner {
     /** Clamps an interval value to the supported 1..10000 ms range. */
     private static int clampInterval(int ms) {
         return Math.max(1, Math.min(10000, ms));
+    }
+
+    /**
+     * Maps an incoming super-key code ({@code VK_META} or {@code VK_WINDOWS})
+     * to the concrete key the sender should emit, per the configured
+     * {@link SuperKeyType}. Non-super keys pass through unchanged.
+     */
+    private int resolveSuperKey(int vk) {
+        if (vk != KeyEvent.VK_META && vk != KeyEvent.VK_WINDOWS) {
+            return vk;
+        }
+        SuperKeyType type = memory.getSuperKeyType().get().resolve();
+        return type == SuperKeyType.MAC ? KeyEvent.VK_META : KeyEvent.VK_WINDOWS;
     }
 
     private void closeTransport() {
