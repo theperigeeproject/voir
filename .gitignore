@@ -1,2 +1,8 @@
 target/
 SESSION_HANDOFF.md
+build.log
+test.log
+run.log
+.idea/
+*.iml
+.vscode/
