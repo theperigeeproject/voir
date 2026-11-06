@@ -1,6 +1,6 @@
-package dev.remotedesktop.transport;
+package pl.perigee.voir.transport;
 
-import dev.remotedesktop.LoopRunner;
+import pl.perigee.voir.LoopRunner;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;

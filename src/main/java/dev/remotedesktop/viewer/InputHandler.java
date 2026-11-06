@@ -1,6 +1,6 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.ActionCoalescer;
+import pl.perigee.voir.ActionCoalescer;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.event.KeyEvent;

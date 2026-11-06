@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;

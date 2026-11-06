@@ -1,6 +1,6 @@
-package dev.remotedesktop.transport;
+package pl.perigee.voir.transport;
 
-import dev.remotedesktop.TestSupport;
+import pl.perigee.voir.TestSupport;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 

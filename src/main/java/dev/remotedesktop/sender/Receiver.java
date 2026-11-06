@@ -1,9 +1,9 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.protocol.Command;
-import dev.remotedesktop.protocol.FrameBuffer;
-import dev.remotedesktop.protocol.Protocol;
-import dev.remotedesktop.protocol.SuperKeyType;
+import pl.perigee.voir.protocol.Command;
+import pl.perigee.voir.protocol.FrameBuffer;
+import pl.perigee.voir.protocol.Protocol;
+import pl.perigee.voir.protocol.SuperKeyType;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 

@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 /**
  * Wire protocol constants shared by host and viewer.

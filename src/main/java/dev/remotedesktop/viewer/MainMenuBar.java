@@ -1,7 +1,7 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.protocol.Command;
-import dev.remotedesktop.protocol.SuperKeyType;
+import pl.perigee.voir.protocol.Command;
+import pl.perigee.voir.protocol.SuperKeyType;
 import javax.swing.ButtonGroup;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JMenu;
@@ -83,10 +83,10 @@ public final class MainMenuBar extends JMenuBar {
 
         JMenu tileMenu = new JMenu("Tile size");
         ButtonGroup tileGroup = new ButtonGroup();
-        for (dev.remotedesktop.protocol.TileSize t : dev.remotedesktop.protocol.TileSize.values()) {
+        for (pl.perigee.voir.protocol.TileSize t : pl.perigee.voir.protocol.TileSize.values()) {
             int size = t.size();
             JRadioButtonMenuItem item = new JRadioButtonMenuItem(size + "x" + size);
-            item.setSelected(t == dev.remotedesktop.protocol.TileSize.DEFAULT);
+            item.setSelected(t == pl.perigee.voir.protocol.TileSize.DEFAULT);
             item.addActionListener(e -> connection.sendSetTileSize(size));
             tileGroup.add(item);
             tileMenu.add(item);

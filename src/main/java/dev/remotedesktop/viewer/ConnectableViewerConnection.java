@@ -1,7 +1,7 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.transport.ClientTransport;
-import dev.remotedesktop.transport.TransportSource;
+import pl.perigee.voir.transport.ClientTransport;
+import pl.perigee.voir.transport.TransportSource;
 
 /**
  * A {@link ViewerConnection} that can also dial a host directly, exposing the

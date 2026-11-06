@@ -1,4 +1,4 @@
-package dev.remotedesktop;
+package pl.perigee.voir;
 
 /**
  * Periodically requests a garbage collection to bound heap growth from the

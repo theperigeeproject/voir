@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,9 +35,9 @@ class EndToEndTest {
 
             Thread senderThread = new Thread(() -> {
                 try (Socket s = serverSocket.accept()) {
-                    dev.remotedesktop.sender.Receiver receiver = new dev.remotedesktop.sender.Receiver();
-                    dev.remotedesktop.sender.Transmitter transmitter =
-                            new dev.remotedesktop.sender.Transmitter(s.getOutputStream());
+                    pl.perigee.voir.sender.Receiver receiver = new pl.perigee.voir.sender.Receiver();
+                    pl.perigee.voir.sender.Transmitter transmitter =
+                            new pl.perigee.voir.sender.Transmitter(s.getOutputStream());
                     receiver.setCommandDispatcher(cmd -> {
                         senderCommands.add(cmd);
                         if (cmd instanceof Command.Dump) {
@@ -69,9 +69,9 @@ class EndToEndTest {
             CountDownLatch gotFour = new CountDownLatch(4);
 
             try (Socket viewerSocket = new Socket("localhost", port)) {
-                dev.remotedesktop.viewer.Transmitter transmitter =
-                        new dev.remotedesktop.viewer.Transmitter(viewerSocket.getOutputStream());
-                dev.remotedesktop.viewer.Receiver receiver = new dev.remotedesktop.viewer.Receiver();
+                pl.perigee.voir.viewer.Transmitter transmitter =
+                        new pl.perigee.voir.viewer.Transmitter(viewerSocket.getOutputStream());
+                pl.perigee.voir.viewer.Receiver receiver = new pl.perigee.voir.viewer.Receiver();
                 receiver.setMessageDispatcher(msg -> {
                     messages.add(msg);
                     gotFour.countDown();

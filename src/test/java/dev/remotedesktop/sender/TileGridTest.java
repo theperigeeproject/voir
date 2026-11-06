@@ -1,4 +1,4 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

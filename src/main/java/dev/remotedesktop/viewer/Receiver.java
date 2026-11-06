@@ -1,8 +1,8 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.protocol.FrameBuffer;
-import dev.remotedesktop.protocol.Message;
-import dev.remotedesktop.protocol.Protocol;
+import pl.perigee.voir.protocol.FrameBuffer;
+import pl.perigee.voir.protocol.Message;
+import pl.perigee.voir.protocol.Protocol;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.function.Consumer;

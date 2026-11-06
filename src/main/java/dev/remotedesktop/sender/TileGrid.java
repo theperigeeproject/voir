@@ -1,4 +1,4 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
 /**
  * Divides an image into a uniform grid of tiles (default 256x256), with the

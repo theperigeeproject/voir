@@ -1,4 +1,4 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
 import java.awt.BasicStroke;
 import java.awt.Color;

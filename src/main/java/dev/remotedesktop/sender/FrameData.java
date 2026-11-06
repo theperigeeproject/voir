@@ -1,4 +1,4 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
 /**
  * Immutable snapshot of one compressed frame, published atomically by the

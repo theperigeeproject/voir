@@ -1,4 +1,4 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
 /**
  * Abstraction over low-level input execution (mouse + keyboard), so the

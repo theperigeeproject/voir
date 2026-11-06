@@ -1,6 +1,6 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.protocol.Protocol;
+import pl.perigee.voir.protocol.Protocol;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;

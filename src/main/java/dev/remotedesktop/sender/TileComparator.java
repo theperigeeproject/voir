@@ -1,4 +1,4 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBuffer;

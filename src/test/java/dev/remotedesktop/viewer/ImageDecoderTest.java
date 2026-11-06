@@ -1,11 +1,11 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.remotedesktop.protocol.Message;
+import pl.perigee.voir.protocol.Message;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;

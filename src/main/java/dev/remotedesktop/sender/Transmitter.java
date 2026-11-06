@@ -1,7 +1,7 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.protocol.FrameEncoder;
-import dev.remotedesktop.protocol.Protocol;
+import pl.perigee.voir.protocol.FrameEncoder;
+import pl.perigee.voir.protocol.Protocol;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;

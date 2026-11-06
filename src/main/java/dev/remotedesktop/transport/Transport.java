@@ -1,4 +1,4 @@
-package dev.remotedesktop.transport;
+package pl.perigee.voir.transport;
 
 import java.io.IOException;
 import java.io.InputStream;

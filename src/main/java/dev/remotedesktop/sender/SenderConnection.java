@@ -1,10 +1,10 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.protocol.Command;
-import dev.remotedesktop.protocol.Protocol;
-import dev.remotedesktop.protocol.SuperKeyType;
-import dev.remotedesktop.transport.Transport;
-import dev.remotedesktop.transport.TransportSource;
+import pl.perigee.voir.protocol.Command;
+import pl.perigee.voir.protocol.Protocol;
+import pl.perigee.voir.protocol.SuperKeyType;
+import pl.perigee.voir.transport.Transport;
+import pl.perigee.voir.transport.TransportSource;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
@@ -127,7 +127,7 @@ public final class SenderConnection extends SenderLoopRunner {
             input.mouseWheel(s.amount());
         } else if (command instanceof Command.SetTileSize t) {
             // Only accept tile sizes from the canonical enumeration; ignore the rest.
-            if (dev.remotedesktop.protocol.TileSize.isValid(t.size())) {
+            if (pl.perigee.voir.protocol.TileSize.isValid(t.size())) {
                 memory.getTileSize().set(t.size());
             }
         } else if (command instanceof Command.SetThreads th) {

@@ -1,9 +1,9 @@
-package dev.remotedesktop;
+package pl.perigee.voir;
 
-import dev.remotedesktop.protocol.SuperKeyType;
-import dev.remotedesktop.transport.ClientTransport;
-import dev.remotedesktop.transport.ServerTransport;
-import dev.remotedesktop.transport.TransportSource;
+import pl.perigee.voir.protocol.SuperKeyType;
+import pl.perigee.voir.transport.ClientTransport;
+import pl.perigee.voir.transport.ServerTransport;
+import pl.perigee.voir.transport.TransportSource;
 
 /**
  * Entry point dispatching between the two functional roles (sender / viewer)
@@ -34,10 +34,10 @@ public class Main {
 
         switch (parsed.role) {
             case "sender":
-                dev.remotedesktop.sender.Main.run(transport, parsed.threads, parsed.superKey);
+                pl.perigee.voir.sender.Main.run(transport, parsed.threads, parsed.superKey);
                 break;
             case "viewer":
-                dev.remotedesktop.viewer.Main.run(transport);
+                pl.perigee.voir.viewer.Main.run(transport);
                 break;
             default:
                 printUsage();

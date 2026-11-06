@@ -1,4 +1,4 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

@@ -1,10 +1,10 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.GcLoopRunner;
-import dev.remotedesktop.LoopRunner;
-import dev.remotedesktop.protocol.SuperKeyType;
-import dev.remotedesktop.transport.ClientTransport;
-import dev.remotedesktop.transport.TransportSource;
+import pl.perigee.voir.GcLoopRunner;
+import pl.perigee.voir.LoopRunner;
+import pl.perigee.voir.protocol.SuperKeyType;
+import pl.perigee.voir.transport.ClientTransport;
+import pl.perigee.voir.transport.TransportSource;
 
 /**
  * Sender functional role entry point: shares this machine's screen.
@@ -18,7 +18,7 @@ public class Main {
     public static void main(String[] args) {
         // Kept for compatibility; the real dispatch happens in the root Main.
         throw new UnsupportedOperationException(
-                "Use dev.remotedesktop.Main: java -jar voir.jar -sender <-server|-client>");
+                "Use pl.perigee.voir.Main: java -jar voir.jar -sender <-server|-client>");
     }
 
     /** Starts the sender role against the given transport source. */

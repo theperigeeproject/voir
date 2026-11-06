@@ -1,4 +1,4 @@
-package dev.remotedesktop;
+package pl.perigee.voir;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;

@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

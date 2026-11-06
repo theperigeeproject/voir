@@ -1,7 +1,7 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.LoopRunner;
-import dev.remotedesktop.protocol.Message;
+import pl.perigee.voir.LoopRunner;
+import pl.perigee.voir.protocol.Message;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;

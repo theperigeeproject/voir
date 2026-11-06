@@ -1,6 +1,6 @@
-package dev.remotedesktop.sender;
+package pl.perigee.voir.sender;
 
-import dev.remotedesktop.LoopRunner;
+import pl.perigee.voir.LoopRunner;
 
 /**
  * Sender-side loop runner bound to the shared {@link SenderMemory}.

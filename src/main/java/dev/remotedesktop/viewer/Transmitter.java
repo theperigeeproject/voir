@@ -1,8 +1,8 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.protocol.FrameEncoder;
-import dev.remotedesktop.protocol.Protocol;
-import dev.remotedesktop.protocol.SuperKeyType;
+import pl.perigee.voir.protocol.FrameEncoder;
+import pl.perigee.voir.protocol.Protocol;
+import pl.perigee.voir.protocol.SuperKeyType;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -90,7 +90,7 @@ public final class Transmitter {
     }
 
     /** Sends {@code SETCODEC{JPG|PNG|MIXED}} — request a codec change. */
-    public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) throws IOException {
+    public void sendSetCodec(pl.perigee.voir.protocol.Command.Codec codec) throws IOException {
         String name = switch (codec) {
             case JPG -> Protocol.JPG;
             case PNG -> Protocol.PNG;

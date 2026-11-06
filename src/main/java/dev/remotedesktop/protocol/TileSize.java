@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 /**
  * The canonical set of tile edge lengths (in pixels) supported by the wire

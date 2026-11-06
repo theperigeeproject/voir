@@ -1,4 +1,4 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
 import java.awt.BorderLayout;
 import javax.swing.JFrame;

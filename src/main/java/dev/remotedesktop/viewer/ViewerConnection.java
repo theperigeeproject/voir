@@ -1,10 +1,10 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.LoopRunner;
-import dev.remotedesktop.protocol.Message;
-import dev.remotedesktop.protocol.SuperKeyType;
-import dev.remotedesktop.transport.Transport;
-import dev.remotedesktop.transport.TransportSource;
+import pl.perigee.voir.LoopRunner;
+import pl.perigee.voir.protocol.Message;
+import pl.perigee.voir.protocol.SuperKeyType;
+import pl.perigee.voir.transport.Transport;
+import pl.perigee.voir.transport.TransportSource;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -273,7 +273,7 @@ public class ViewerConnection extends LoopRunner {
     }
 
     /** Sends a {@code SETCODEC{codec}} command (request codec change). */
-    public void sendSetCodec(dev.remotedesktop.protocol.Command.Codec codec) {
+    public void sendSetCodec(pl.perigee.voir.protocol.Command.Codec codec) {
         if (sender == null) {
             return;
         }

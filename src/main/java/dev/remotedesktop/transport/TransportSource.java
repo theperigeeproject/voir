@@ -1,4 +1,4 @@
-package dev.remotedesktop.transport;
+package pl.perigee.voir.transport;
 
 /**
  * Provides the current established {@link Transport}, or {@code null} when no

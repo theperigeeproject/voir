@@ -1,4 +1,4 @@
-package dev.remotedesktop.protocol;
+package pl.perigee.voir.protocol;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,9 +21,9 @@ class ProtocolExchangeTest {
     @Test
     void viewerCommandsReachSenderReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.viewer.Transmitter viewerTransmitter = new dev.remotedesktop.viewer.Transmitter(wire);
+        pl.perigee.voir.viewer.Transmitter viewerTransmitter = new pl.perigee.voir.viewer.Transmitter(wire);
 
-        dev.remotedesktop.sender.Receiver senderReceiver = new dev.remotedesktop.sender.Receiver();
+        pl.perigee.voir.sender.Receiver senderReceiver = new pl.perigee.voir.sender.Receiver();
         List<Command> commands = new ArrayList<>();
         senderReceiver.setCommandDispatcher(commands::add);
 
@@ -42,9 +42,9 @@ class ProtocolExchangeTest {
     @Test
     void inputCommandsRoundTrip() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.viewer.Transmitter viewerTransmitter = new dev.remotedesktop.viewer.Transmitter(wire);
+        pl.perigee.voir.viewer.Transmitter viewerTransmitter = new pl.perigee.voir.viewer.Transmitter(wire);
 
-        dev.remotedesktop.sender.Receiver senderReceiver = new dev.remotedesktop.sender.Receiver();
+        pl.perigee.voir.sender.Receiver senderReceiver = new pl.perigee.voir.sender.Receiver();
         List<Command> commands = new ArrayList<>();
         senderReceiver.setCommandDispatcher(commands::add);
 
@@ -73,9 +73,9 @@ class ProtocolExchangeTest {
     @Test
     void scrollAndSettingsCommandsRoundTrip() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.viewer.Transmitter viewerTransmitter = new dev.remotedesktop.viewer.Transmitter(wire);
+        pl.perigee.voir.viewer.Transmitter viewerTransmitter = new pl.perigee.voir.viewer.Transmitter(wire);
 
-        dev.remotedesktop.sender.Receiver senderReceiver = new dev.remotedesktop.sender.Receiver();
+        pl.perigee.voir.sender.Receiver senderReceiver = new pl.perigee.voir.sender.Receiver();
         List<Command> commands = new ArrayList<>();
         senderReceiver.setCommandDispatcher(commands::add);
 
@@ -100,9 +100,9 @@ class ProtocolExchangeTest {
     @Test
     void qualityAndIntervalCommandsRoundTrip() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.viewer.Transmitter viewerTransmitter = new dev.remotedesktop.viewer.Transmitter(wire);
+        pl.perigee.voir.viewer.Transmitter viewerTransmitter = new pl.perigee.voir.viewer.Transmitter(wire);
 
-        dev.remotedesktop.sender.Receiver senderReceiver = new dev.remotedesktop.sender.Receiver();
+        pl.perigee.voir.sender.Receiver senderReceiver = new pl.perigee.voir.sender.Receiver();
         List<Command> commands = new ArrayList<>();
         senderReceiver.setCommandDispatcher(commands::add);
 
@@ -123,9 +123,9 @@ class ProtocolExchangeTest {
     @Test
     void senderMessagesReachViewerReceiver() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.sender.Transmitter senderTransmitter = new dev.remotedesktop.sender.Transmitter(wire);
+        pl.perigee.voir.sender.Transmitter senderTransmitter = new pl.perigee.voir.sender.Transmitter(wire);
 
-        dev.remotedesktop.viewer.Receiver viewerReceiver = new dev.remotedesktop.viewer.Receiver();
+        pl.perigee.voir.viewer.Receiver viewerReceiver = new pl.perigee.voir.viewer.Receiver();
         List<Message> messages = new ArrayList<>();
         viewerReceiver.setMessageDispatcher(messages::add);
 
@@ -153,9 +153,9 @@ class ProtocolExchangeTest {
     @Test
     void subImageRoundTripsWithBinaryData() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
-        dev.remotedesktop.sender.Transmitter senderTransmitter = new dev.remotedesktop.sender.Transmitter(wire);
+        pl.perigee.voir.sender.Transmitter senderTransmitter = new pl.perigee.voir.sender.Transmitter(wire);
 
-        dev.remotedesktop.viewer.Receiver viewerReceiver = new dev.remotedesktop.viewer.Receiver();
+        pl.perigee.voir.viewer.Receiver viewerReceiver = new pl.perigee.voir.viewer.Receiver();
         List<Message> messages = new ArrayList<>();
         viewerReceiver.setMessageDispatcher(messages::add);
 
@@ -182,7 +182,7 @@ class ProtocolExchangeTest {
     void unknownMessageIsIgnored() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         FrameEncoder encoder = new FrameEncoder();
-        dev.remotedesktop.viewer.Receiver viewerReceiver = new dev.remotedesktop.viewer.Receiver();
+        pl.perigee.voir.viewer.Receiver viewerReceiver = new pl.perigee.voir.viewer.Receiver();
         List<Message> messages = new ArrayList<>();
         viewerReceiver.setMessageDispatcher(messages::add);
 
@@ -196,7 +196,7 @@ class ProtocolExchangeTest {
     void malformedSubImageIsIgnored() throws IOException {
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         FrameEncoder encoder = new FrameEncoder();
-        dev.remotedesktop.viewer.Receiver viewerReceiver = new dev.remotedesktop.viewer.Receiver();
+        pl.perigee.voir.viewer.Receiver viewerReceiver = new pl.perigee.voir.viewer.Receiver();
         List<Message> messages = new ArrayList<>();
         viewerReceiver.setMessageDispatcher(messages::add);
 

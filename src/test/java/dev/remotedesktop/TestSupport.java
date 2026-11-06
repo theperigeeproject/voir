@@ -1,6 +1,6 @@
-package dev.remotedesktop;
+package pl.perigee.voir;
 
-import dev.remotedesktop.sender.InputExecutor;
+import pl.perigee.voir.sender.InputExecutor;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.util.List;

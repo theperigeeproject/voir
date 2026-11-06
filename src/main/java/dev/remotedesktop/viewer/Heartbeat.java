@@ -1,6 +1,6 @@
-package dev.remotedesktop.viewer;
+package pl.perigee.voir.viewer;
 
-import dev.remotedesktop.LoopRunner;
+import pl.perigee.voir.LoopRunner;
 
 /**
  * Sends periodic {@code NOOP} heartbeats while connected.
