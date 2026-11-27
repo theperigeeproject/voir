@@ -15,7 +15,7 @@ public final class ScreenHarvester extends SenderLoopRunner {
     private final Rectangle screen;
 
     public ScreenHarvester() {
-        super(250);
+        super("screen-harvester", 250);
         try {
             this.robot = new Robot();
         } catch (AWTException e) {

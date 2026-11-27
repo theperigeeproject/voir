@@ -33,9 +33,21 @@ public class Main {
 
     /** Starts the sender role against the given transport source, with N worker threads and a super-key mapping. */
     public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType) {
+        run(transport, workerThreads, superKeyType, SenderMemory.getInstance().getPeerTimeoutMs().get());
+    }
+
+    /**
+     * Starts the sender role with an explicit peer-silence timeout for the
+     * {@link PeerWatchdog}: how long a connected (but mute) peer may stay silent
+     * before its transport is closed and the sender is freed for the next one.
+     */
+    public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType,
+                           int peerTimeoutMs) {
         System.out.println("Voir sender starting...");
 
-        SenderMemory.getInstance().getSuperKeyType().set(superKeyType);
+        SenderMemory memory = SenderMemory.getInstance();
+        memory.getSuperKeyType().set(superKeyType);
+        memory.getPeerTimeoutMs().set(Math.max(1, peerTimeoutMs));
 
         if (transport instanceof ClientTransport clientTransport) {
             // Reverse/NAT mode: the sender dials out instead of listening.
@@ -46,6 +58,7 @@ public class Main {
         Compressor compressor = new Compressor(workerThreads);
         CursorTracker cursorTracker = new CursorTracker();
         SenderConnection connection = new SenderConnection(transport);
+        PeerWatchdog watchdog = new PeerWatchdog(transport);
         GcLoopRunner gc = new GcLoopRunner(5000);
 
         Thread transportThread = new Thread(((LoopRunner) transport)::run, "transport");
@@ -53,6 +66,7 @@ public class Main {
         Thread compressorThread = new Thread(compressor::run, "compressor");
         Thread cursorThread = new Thread(cursorTracker::run, "cursor-tracker");
         Thread connectionThread = new Thread(connection::run, "sender-connection");
+        Thread watchdogThread = new Thread(watchdog::run, "peer-watchdog");
         Thread gcThread = new Thread(gc::run, "gc");
 
         transportThread.setDaemon(true);
@@ -60,6 +74,7 @@ public class Main {
         compressorThread.setDaemon(true);
         cursorThread.setDaemon(true);
         connectionThread.setDaemon(true);
+        watchdogThread.setDaemon(true);
         gcThread.setDaemon(true);
 
         transportThread.start();
@@ -67,11 +82,12 @@ public class Main {
         compressorThread.start();
         cursorThread.start();
         connectionThread.start();
+        watchdogThread.start();
         gcThread.start();
 
-        System.out.println("Sender running. Press Ctrl+C to stop.");
+        System.out.println("Sender running (peer timeout " + memory.getPeerTimeoutMs().get()
+                + "ms). Press Ctrl+C to stop.");
 
-        SenderMemory memory = SenderMemory.getInstance();
         while (!memory.getKillswitch().get()) {
             try {
                 Thread.sleep(500);

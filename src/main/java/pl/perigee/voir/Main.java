@@ -19,6 +19,7 @@ import pl.perigee.voir.transport.TransportSource;
  *   -port PORT     server: listen port · client: dial port
  *   -threads N     sender: worker threads for tile compare/compress (default: CPU cores)
  *   -superkey T    sender: super-key mapping WIN|MAC|AUTO (default AUTO)
+ *   -peerTimeout M sender: ms of peer silence before the connection is dropped (default 20000)
  * </pre>
  */
 public class Main {
@@ -34,7 +35,8 @@ public class Main {
 
         switch (parsed.role) {
             case "sender":
-                pl.perigee.voir.sender.Main.run(transport, parsed.threads, parsed.superKey);
+                pl.perigee.voir.sender.Main.run(transport, parsed.threads, parsed.superKey,
+                        parsed.peerTimeoutMs);
                 break;
             case "viewer":
                 pl.perigee.voir.viewer.Main.run(transport);
@@ -52,7 +54,7 @@ public class Main {
     }
 
     private static void printUsage() {
-        System.out.println("Usage: java -jar voir.jar <-sender|-viewer> <-server|-client> [-host HOST] [-port PORT] [-threads N] [-superkey WIN|MAC|AUTO]");
+        System.out.println("Usage: java -jar voir.jar <-sender|-viewer> <-server|-client> [-host HOST] [-port PORT] [-threads N] [-superkey WIN|MAC|AUTO] [-peerTimeout MS]");
         System.out.println("  -sender   this machine shares its screen");
         System.out.println("  -viewer   this machine watches/controls a sender");
         System.out.println("  -server   listen for the peer");
@@ -61,6 +63,7 @@ public class Main {
         System.out.println("  -port     server: listen port · client: dial port (default 5069)");
         System.out.println("  -threads  sender: worker threads for tile compare/compress (default: CPU cores)");
         System.out.println("  -superkey sender: super-key mapping WIN|MAC|AUTO (default AUTO)");
+        System.out.println("  -peerTimeout sender: ms of peer silence before dropping the connection (default 20000)");
     }
 
     /** Parsed command-line arguments. */
@@ -71,6 +74,7 @@ public class Main {
         int port = ServerTransport.DEFAULT_PORT;
         int threads = Runtime.getRuntime().availableProcessors();
         SuperKeyType superKey = SuperKeyType.AUTO;
+        int peerTimeoutMs = pl.perigee.voir.sender.SenderMemory.getInstance().getPeerTimeoutMs().get();
 
         static Args parse(String[] args) {
             if (args.length < 2) {
@@ -118,6 +122,16 @@ public class Main {
                         }
                         parsed.superKey = SuperKeyType.parse(args[++i]);
                         if (parsed.superKey == null) {
+                            return null;
+                        }
+                        break;
+                    case "-peerTimeout":
+                        if (i + 1 >= args.length) {
+                            return null;
+                        }
+                        try {
+                            parsed.peerTimeoutMs = Integer.parseInt(args[++i]);
+                        } catch (NumberFormatException e) {
                             return null;
                         }
                         break;

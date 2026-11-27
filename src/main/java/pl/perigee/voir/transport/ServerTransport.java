@@ -25,7 +25,7 @@ public final class ServerTransport extends LoopRunner implements TransportSource
     }
 
     public ServerTransport(int port) {
-        super(50);
+        super("transport", 50);
         try {
             this.serverSocket = new ServerSocket(port);
         } catch (IOException e) {
@@ -51,12 +51,12 @@ public final class ServerTransport extends LoopRunner implements TransportSource
     }
 
     @Override
-    protected void handleException(Exception e) {
+    protected void handleException(Throwable t) {
         // A closed server socket during shutdown is expected; swallow the noise.
-        if (e instanceof IOException && serverSocket.isClosed()) {
+        if (t instanceof IOException && serverSocket.isClosed()) {
             return;
         }
-        super.handleException(e);
+        super.handleException(t);
     }
 
     @Override

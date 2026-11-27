@@ -63,7 +63,7 @@ public final class Compressor extends SenderLoopRunner {
     }
 
     public Compressor(int threads) {
-        super(150);
+        super("compressor", 150);
         memory.getWorkerThreads().set(Math.max(1, threads));
         this.pool = newPool(threads);
         this.lastThreads = threads;

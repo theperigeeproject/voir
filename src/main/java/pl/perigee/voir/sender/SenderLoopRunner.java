@@ -16,6 +16,10 @@ public abstract class SenderLoopRunner extends LoopRunner {
         super(defaultSleepMs);
     }
 
+    protected SenderLoopRunner(String name, int defaultSleepMs) {
+        super(name, defaultSleepMs);
+    }
+
     @Override
     protected boolean shouldSkip() {
         return memory.getSkipHarvesting().get();

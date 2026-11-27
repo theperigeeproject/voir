@@ -50,6 +50,9 @@ public final class Receiver {
         if (s.equals(Protocol.NOOP)) {
             return new Command.Noop();
         }
+        if (s.equals(Protocol.DEBUG)) {
+            return new Command.Debug();
+        }
         if (s.startsWith(Protocol.MOVE)) {
             return parseMove(s);
         }

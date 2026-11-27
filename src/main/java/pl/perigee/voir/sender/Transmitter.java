@@ -43,6 +43,11 @@ public final class Transmitter {
         send(Protocol.TILE + size);
     }
 
+    /** Sends {@code DBG{text}} — a multi-line diagnostics report. */
+    public void sendDebug(String text) throws IOException {
+        send(Protocol.DBG + text);
+    }
+
     /** Sends {@code SCR{X}:{Y}:{W}:{H}:{T}:{DATA}}. */
     public void sendSubImage(int x, int y, int w, int h, int type, byte[] data) throws IOException {
         String header = Protocol.SCR + x + ":" + y + ":" + w + ":" + h + ":" + type + ":";

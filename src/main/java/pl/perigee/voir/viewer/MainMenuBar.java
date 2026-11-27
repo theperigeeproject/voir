@@ -12,8 +12,8 @@ import javax.swing.JRadioButtonMenuItem;
 
 /**
  * The viewer's main menu bar: "File" (Connect, Exit), "Operations"
- * (AUTO, STOP, DUMP), "View" (incremental paint toggle), and "Settings"
- * (tile size, codec).
+ * (AUTO, STOP, DUMP, sender diagnostics), "View" (incremental paint toggle),
+ * and "Settings" (tile size, codec).
  *
  * <p>The "Connect" item only appears when the viewer is backed by a client
  * transport (i.e. it can dial). A server-transport viewer simply waits for the
@@ -63,7 +63,44 @@ public final class MainMenuBar extends JMenuBar {
         dumpItem.addActionListener(e -> connection.sendDump());
         opsMenu.add(dumpItem);
 
+        opsMenu.addSeparator();
+
+        JMenuItem debugItem = new JMenuItem("Request sender diagnostics");
+        debugItem.addActionListener(e -> requestDebug(connection));
+        opsMenu.add(debugItem);
+
         return opsMenu;
+    }
+
+    /** Sends DEBUG and shows the reply when it lands (the reply is async). */
+    private void requestDebug(ViewerConnection connection) {
+        ViewerMemory memory = ViewerMemory.getInstance();
+        int before = memory.getDebugVersion().get();
+        connection.sendDebug();
+
+        javax.swing.Timer poller = new javax.swing.Timer(100, null);
+        int[] polls = {0};
+        poller.addActionListener(e -> {
+            polls[0]++;
+            if (memory.getDebugVersion().get() > before) {
+                poller.stop();
+                showDebugDialog(memory.getDebugText().get());
+            } else if (polls[0] > 50) {
+                poller.stop();
+                JOptionPane.showMessageDialog(this, "No diagnostics reply from the sender.",
+                        "Sender diagnostics", JOptionPane.WARNING_MESSAGE);
+            }
+        });
+        poller.setRepeats(true);
+        poller.start();
+    }
+
+    private void showDebugDialog(String text) {
+        javax.swing.JTextArea area = new javax.swing.JTextArea(text == null ? "(empty)" : text, 24, 90);
+        area.setEditable(false);
+        area.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 12));
+        JOptionPane.showMessageDialog(this, new javax.swing.JScrollPane(area),
+                "Sender diagnostics", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private JMenu buildViewMenu() {

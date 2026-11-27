@@ -20,7 +20,7 @@ public final class CursorTracker extends SenderLoopRunner {
     private int lastSentCursorY = -1;
 
     public CursorTracker() {
-        super(50);
+        super("cursor-tracker", 50);
     }
 
     @Override

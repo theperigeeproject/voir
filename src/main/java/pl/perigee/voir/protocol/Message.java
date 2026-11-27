@@ -22,4 +22,7 @@ public interface Message {
 
     /** Tile edge length in pixels: {@code TILE{size}}. */
     record TileSize(int size) implements Message {}
+
+    /** Sender diagnostics report, multi-line text: {@code DBG{text}}. */
+    record Debug(String text) implements Message {}
 }

@@ -12,7 +12,7 @@ public final class Heartbeat extends LoopRunner {
     private final ViewerConnection connection;
 
     public Heartbeat(ViewerConnection connection) {
-        super(DEFAULT_INTERVAL_MS);
+        super("heartbeat", DEFAULT_INTERVAL_MS);
         this.connection = connection;
     }
 

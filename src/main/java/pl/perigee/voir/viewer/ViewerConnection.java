@@ -7,6 +7,7 @@ import pl.perigee.voir.transport.Transport;
 import pl.perigee.voir.transport.TransportSource;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 
 /**
  * Viewer-side functional role: watches and controls a host.
@@ -32,7 +33,7 @@ public class ViewerConnection extends LoopRunner {
     private int displayHeight = 0;
 
     public ViewerConnection(TransportSource transportSource) {
-        super(50);
+        super("viewer-connection", 50);
         this.transportSource = transportSource;
     }
 
@@ -72,12 +73,20 @@ public class ViewerConnection extends LoopRunner {
             byte[] buf = new byte[available];
             int read = in.read(buf);
             if (read == -1) {
+                // Peer closed mid-read: drop the session now, not on the next tick.
                 transport.close();
+                resetSession();
                 return;
             }
-            receiver.accept(buf);
+            if (read <= 0) {
+                return;
+            }
+            // Actual read count only; `available` can over-report and trailing
+            // zeros would corrupt the message stream.
+            receiver.accept(read == buf.length ? buf : Arrays.copyOf(buf, read));
         } catch (IOException e) {
             transport.close();
+            resetSession();
         }
     }
 
@@ -105,6 +114,11 @@ public class ViewerConnection extends LoopRunner {
         } else if (message instanceof Message.Cursor c) {
             memory.getCursorX().set(c.x());
             memory.getCursorY().set(c.y());
+        } else if (message instanceof Message.Debug d) {
+            // No Swing here: park the report, let the UI pick it up.
+            memory.getDebugText().set(d.text());
+            memory.getDebugVersion().incrementAndGet();
+            System.out.println(d.text());
         }
     }
 
@@ -130,6 +144,18 @@ public class ViewerConnection extends LoopRunner {
         }
         try {
             sender.sendDump();
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
+    /** Sends a {@code DEBUG} command (request the sender's diagnostics report). */
+    public void sendDebug() {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendDebug();
         } catch (IOException e) {
             closeTransport();
         }

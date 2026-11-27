@@ -17,6 +17,9 @@ public interface Command {
     /** No-op / heartbeat: {@code NOOP}. */
     record Noop() implements Command {}
 
+    /** Request a diagnostics report from the host: {@code DEBUG}. */
+    record Debug() implements Command {}
+
     /** Move the mouse: {@code MOVE{X}:{Y}}. */
     record Move(int x, int y) implements Command {}
 

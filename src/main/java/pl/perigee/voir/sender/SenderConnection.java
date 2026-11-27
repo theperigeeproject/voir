@@ -5,10 +5,14 @@ import pl.perigee.voir.protocol.Protocol;
 import pl.perigee.voir.protocol.SuperKeyType;
 import pl.perigee.voir.transport.Transport;
 import pl.perigee.voir.transport.TransportSource;
+import pl.perigee.voir.Diagnostics;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Sender-side functional role: shares the screen and executes input.
@@ -24,6 +28,9 @@ public final class SenderConnection extends SenderLoopRunner {
 
     private Receiver receiver;
     private Transmitter transmitter;
+
+    /** Key codes already reported as unpressable, so a held bad key logs once. */
+    private final Set<Integer> badKeyCodes = ConcurrentHashMap.newKeySet();
 
     /** Generation of the last frame sent (to avoid resending unchanged frames). */
     private long lastSentGeneration = -1;
@@ -43,7 +50,7 @@ public final class SenderConnection extends SenderLoopRunner {
 
     /** Test seam: inject an input executor (e.g. a fake for headless tests). */
     public SenderConnection(TransportSource transportSource, InputExecutor input) {
-        super(50);
+        super("sender-connection", 50);
         this.transportSource = transportSource;
         this.input = input;
     }
@@ -91,7 +98,12 @@ public final class SenderConnection extends SenderLoopRunner {
             byte[] buf = new byte[available];
             int read = in.read(buf);
             if (read == -1) {
-                transport.close();
+                // Peer closed mid-read: drop the session NOW. Waiting for the
+                // next tick leaves a dead transmitter published to the other loops.
+                dropSession(transport, "peer closed the connection");
+                return;
+            }
+            if (read <= 0) {
                 return;
             }
             if (receiver == null) {
@@ -100,31 +112,45 @@ public final class SenderConnection extends SenderLoopRunner {
                 memory.getTransmitter().set(transmitter);
                 receiver.setCommandDispatcher(this::onCommand);
             }
-            receiver.accept(buf);
+            memory.getLastPeerBytesMs().set(System.currentTimeMillis());
+            // Feed the ACTUAL read count. `available` can over-report, and the
+            // trailing zeros corrupt the frame stream ("invalid key code" noise).
+            receiver.accept(read == buf.length ? buf : Arrays.copyOf(buf, read));
         } catch (IOException e) {
+            dropSession(transport, "read failed: " + e.getMessage());
+        }
+    }
+
+    /** Tears the session down immediately and closes the transport. */
+    private void dropSession(Transport transport, String reason) {
+        if (transport != null) {
             transport.close();
         }
+        resetSession();
+        System.out.println("Viewer disconnected (" + reason + ").");
     }
 
     private void onCommand(Command command) {
         if (command instanceof Command.Dump) {
             sendDump();
+        } else if (command instanceof Command.Debug) {
+            sendDebugReport();
         } else if (command instanceof Command.Auto) {
             memory.getAutoSend().set(true);
         } else if (command instanceof Command.Stop) {
             memory.getAutoSend().set(false);
         } else if (command instanceof Command.Move m) {
-            input.mouseMove(m.x(), m.y());
+            runInput("MOVE", () -> input.mouseMove(m.x(), m.y()));
         } else if (command instanceof Command.MouseButton b) {
             int mask = b.button() == Command.Button.LEFT
                     ? InputEvent.BUTTON1_DOWN_MASK : InputEvent.BUTTON3_DOWN_MASK;
             if (b.down()) {
-                input.mousePress(mask);
+                runInput("MOUSE", () -> input.mousePress(mask));
             } else {
-                input.mouseRelease(mask);
+                runInput("MOUSE", () -> input.mouseRelease(mask));
             }
         } else if (command instanceof Command.Scroll s) {
-            input.mouseWheel(s.amount());
+            runInput("SCROLL", () -> input.mouseWheel(s.amount()));
         } else if (command instanceof Command.SetTileSize t) {
             // Only accept tile sizes from the canonical enumeration; ignore the rest.
             if (pl.perigee.voir.protocol.TileSize.isValid(t.size())) {
@@ -153,18 +179,65 @@ public final class SenderConnection extends SenderLoopRunner {
             int vk = resolveSuperKey(k.vk());
             switch (k.action()) {
                 case DOWN:
-                    input.keyPress(vk);
+                    runInput("KEY " + vk, () -> input.keyPress(vk));
                     break;
                 case UP:
-                    input.keyRelease(vk);
+                    runInput("KEY " + vk, () -> input.keyRelease(vk));
                     break;
                 case PRESS:
-                    input.keyPress(vk);
-                    input.keyRelease(vk);
+                    runInput("KEY " + vk, () -> {
+                        input.keyPress(vk);
+                        input.keyRelease(vk);
+                    });
                     break;
             }
         }
         // Unknown command: ignore.
+    }
+
+    /**
+     * Runs a single input action, swallowing a bad key code or an unpressable
+     * button. Letting it escape would abort the rest of the tick — including the
+     * frame send — so one held VK_UNDEFINED would freeze the stream.
+     */
+    private void runInput(String what, Runnable action) {
+        try {
+            action.run();
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            // Log a given key code once; a held key repeats every tick.
+            boolean first = what.startsWith("KEY ")
+                    ? badKeyCodes.add(parseKeyCode(what))
+                    : true;
+            if (first) {
+                System.out.println("Input '" + what + "' rejected by the OS: " + e.getMessage());
+            }
+        }
+    }
+
+    /** Extracts the numeric key code from a "KEY {vk}" label. */
+    private static int parseKeyCode(String what) {
+        try {
+            return Integer.parseInt(what.substring(4));
+        } catch (RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /** Sends the current diagnostics report back to the viewer. */
+    private void sendDebugReport() {
+        String report = Diagnostics.build();
+        System.out.print(report);
+        if (transmitter == null) {
+            return;
+        }
+        memory.acquireTransmitting();
+        try {
+            transmitter.sendDebug(report);
+        } catch (IOException e) {
+            dropSession(transportSource.current(), "debug send failed");
+        } finally {
+            memory.releaseTransmitting();
+        }
     }
 
     private void sendDump() {
@@ -184,6 +257,9 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     private void sendResolutionIfChanged() {
+        if (transmitter == null) {
+            return;
+        }
         int x = memory.getScreenX().get();
         int y = memory.getScreenY().get();
         if (x == lastSentResX && y == lastSentResY) {
@@ -199,6 +275,9 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     private void sendDesktopResolutionIfChanged() {
+        if (transmitter == null) {
+            return;
+        }
         int x = memory.getOutputWidth().get();
         int y = memory.getOutputHeight().get();
         if (x == lastSentDspX && y == lastSentDspY) {
@@ -218,6 +297,9 @@ public final class SenderConnection extends SenderLoopRunner {
         // the (possibly newer) requested size. The compressor re-tiles on its
         // own cadence, so memory.getTileSize() can race ahead of the frame and
         // make the viewer compute the update % against the wrong grid.
+        if (transmitter == null) {
+            return;
+        }
         FrameData frame = memory.getFrame().get();
         int size = frame != null ? frame.tileSize : memory.getTileSize().get();
         if (size == lastSentTileSize) {
@@ -314,10 +396,6 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     private void closeTransport() {
-        Transport transport = transportSource.current();
-        if (transport != null) {
-            transport.close();
-        }
-        System.out.println("Viewer disconnected.");
+        dropSession(transportSource.current(), "send failed");
     }
 }

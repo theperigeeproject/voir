@@ -37,6 +37,37 @@ public final class TestSupport {
         fail("timed out waiting for " + what);
     }
 
+    /**
+     * Drains an input stream into {@code sink} on a daemon thread, using
+     * available() so a silent stream never blocks the pump.
+     */
+    public static Thread pump(java.io.InputStream in, java.util.function.Consumer<byte[]> sink) {
+        Thread t = new Thread(() -> {
+            byte[] buf = new byte[65536];
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    int available = in.available();
+                    if (available > 0) {
+                        int read = in.read(buf, 0, Math.min(available, buf.length));
+                        if (read == -1) {
+                            return;
+                        }
+                        if (read > 0) {
+                            sink.accept(java.util.Arrays.copyOf(buf, read));
+                        }
+                    } else {
+                        Thread.sleep(10);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Stream closed: the pump is done.
+            }
+        }, "test-pump");
+        t.setDaemon(true);
+        t.start();
+        return t;
+    }
+
     /** Returns a currently-free TCP port (best effort). */
     public static int freePort() throws IOException {
         try (ServerSocket s = new ServerSocket(0)) {

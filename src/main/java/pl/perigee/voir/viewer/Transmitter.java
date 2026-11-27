@@ -39,6 +39,11 @@ public final class Transmitter {
         send(Protocol.NOOP);
     }
 
+    /** Sends {@code DEBUG} — request a diagnostics report from the sender. */
+    public void sendDebug() throws IOException {
+        send(Protocol.DEBUG);
+    }
+
     /** Sends {@code MOVE{X}:{Y}} — move the mouse to (x, y). */
     public void sendMove(int x, int y) throws IOException {
         send(Protocol.MOVE + x + ":" + y);

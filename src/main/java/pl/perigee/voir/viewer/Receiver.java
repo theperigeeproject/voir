@@ -64,6 +64,9 @@ public final class Receiver {
                 return parseSubImage(payload);
             case Protocol.FRM:
                 return new Message.FrameEnd();
+            case Protocol.DBG:
+                return new Message.Debug(new String(payload, Protocol.DBG.length(),
+                        payload.length - Protocol.DBG.length(), StandardCharsets.US_ASCII));
             default:
                 return null;
         }

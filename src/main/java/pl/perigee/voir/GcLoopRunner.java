@@ -12,7 +12,7 @@ package pl.perigee.voir;
 public final class GcLoopRunner extends LoopRunner {
 
     public GcLoopRunner(int intervalMs) {
-        super(intervalMs);
+        super("gc", intervalMs);
     }
 
     @Override

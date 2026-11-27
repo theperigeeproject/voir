@@ -21,6 +21,13 @@ public final class Transport {
 
     public Transport(Socket socket) throws IOException {
         this.socket = socket;
+        // Keepalive lets the OS report a peer that vanished silently; the
+        // PeerWatchdog is the fast path, this is the backstop.
+        try {
+            socket.setKeepAlive(true);
+        } catch (IOException ignored) {
+            // Not supported everywhere; not fatal.
+        }
         this.out = socket.getOutputStream();
         this.in = socket.getInputStream();
     }

@@ -81,6 +81,19 @@ public final class SenderMemory {
     /** When true, the sender shuts down. Off by default. */
     private final AtomicBoolean killswitch = new AtomicBoolean(false);
 
+    /**
+     * Wall-clock millis of the last bytes received from the peer, or 0 when no
+     * baseline is established. The {@link PeerWatchdog} uses it to tell a live
+     * peer from a half-dead one.
+     */
+    private final AtomicLong lastPeerBytesMs = new AtomicLong(0);
+
+    /**
+     * How long the peer may stay silent before the watchdog closes the
+     * transport. The viewer NOOPs every 5 s, so the default is generous.
+     */
+    private final AtomicInteger peerTimeoutMs = new AtomicInteger(20000);
+
     /** Screen dimensions. */
     private final AtomicInteger screenX = new AtomicInteger(0);
     private final AtomicInteger screenY = new AtomicInteger(0);
@@ -201,6 +214,14 @@ public final class SenderMemory {
 
     public AtomicBoolean getKillswitch() {
         return killswitch;
+    }
+
+    public AtomicLong getLastPeerBytesMs() {
+        return lastPeerBytesMs;
+    }
+
+    public AtomicInteger getPeerTimeoutMs() {
+        return peerTimeoutMs;
     }
 
     public AtomicInteger getScreenX() {

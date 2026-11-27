@@ -27,6 +27,7 @@ public final class Protocol {
     public static final String SETCOMPRESS = "SETCOMPRESS";
     public static final String SETCURSOR = "SETCURSOR";
     public static final String SETSUPERKEY = "SETSUPERKEY";
+    public static final String DEBUG = "DEBUG";
 
     public static final String DOWN = "DOWN";
     public static final String UP = "UP";
@@ -39,6 +40,7 @@ public final class Protocol {
     public static final String SCR = "SCR";
     public static final String FRM = "FRM";
     public static final String TILE = "TILE";
+    public static final String DBG = "DBG";
 
     // Sub-image data types
     public static final int TYPE_JPG = 0;

@@ -38,7 +38,7 @@ public final class ClientTransport extends LoopRunner implements TransportSource
     }
 
     public ClientTransport(String host, int port, int reconnectMs) {
-        super(50);
+        super("transport", 50);
         this.host = host;
         this.port = port;
         this.reconnectMs = reconnectMs;

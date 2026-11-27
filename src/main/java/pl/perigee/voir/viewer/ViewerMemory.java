@@ -55,6 +55,12 @@ public final class ViewerMemory {
     private final AtomicInteger cursorX = new AtomicInteger(0);
     private final AtomicInteger cursorY = new AtomicInteger(0);
 
+    /** Last diagnostics report received from the sender (DBG). */
+    private final AtomicReference<String> debugText = new AtomicReference<>();
+
+    /** Incremented on each report, so the UI can tell a fresh reply from a stale one. */
+    private final AtomicInteger debugVersion = new AtomicInteger(0);
+
     private ViewerMemory() {
     }
 
@@ -116,5 +122,13 @@ public final class ViewerMemory {
 
     public AtomicInteger getCursorY() {
         return cursorY;
+    }
+
+    public AtomicReference<String> getDebugText() {
+        return debugText;
+    }
+
+    public AtomicInteger getDebugVersion() {
+        return debugVersion;
     }
 }
