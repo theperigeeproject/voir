@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -121,6 +122,14 @@ class TerminalFrameRendererTest {
         TestSupport.awaitTrue("the failure is counted, not fatal",
                 () -> renderer.health().errors() >= 1, 3000);
         assertTrue(renderer.health().alive(), "a bad painter must not kill the renderer loop");
+        assertNotNull(renderer.lastPaintError(), "the reason must be available, not just a counter");
+
+        // The failure is shown in the status line: stderr inside the alt screen is
+        // invisible, because the next repaint wipes it.
+        String written = out.toString(StandardCharsets.UTF_8);
+        assertTrue(written.contains("PAINT FAILED"), written);
+        assertTrue(written.contains("chafa is not installed"), written);
+        assertTrue(written.contains("-chafaFormat symbols"), "points at the likely fix");
 
         // A failed frame is dropped, not retried every tick.
         long errorsAfterFirst = renderer.health().errors();

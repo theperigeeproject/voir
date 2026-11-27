@@ -83,9 +83,14 @@ public final class TerminalSetup {
     }
 
     private static int[] sizeFromStty() {
+        // stty reads the terminal from STDIN. A plain ProcessBuilder gives the child
+        // a pipe, so `stty size` fails and the caller silently falls back to 80x24.
+        // Redirect its stdin from /dev/tty instead.
         Process process = null;
         try {
-            process = new ProcessBuilder("stty", "size").redirectErrorStream(true).start();
+            process = new ProcessBuilder("sh", "-c", "stty size < /dev/tty")
+                    .redirectErrorStream(true)
+                    .start();
             String output = new String(process.getInputStream().readAllBytes(),
                     java.nio.charset.StandardCharsets.US_ASCII).trim();
             process.waitFor();

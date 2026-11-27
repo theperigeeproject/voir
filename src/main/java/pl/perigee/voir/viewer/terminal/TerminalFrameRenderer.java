@@ -33,6 +33,9 @@ public final class TerminalFrameRenderer extends LoopRunner {
     private int lastRows = -1;
     private long lastSizeCheckMs = 0;
 
+    /** Last paint failure, shown in the status line. Null when healthy. */
+    private volatile String lastPaintError;
+
     public TerminalFrameRenderer(FramePainter painter, TerminalSetup terminal) {
         this(painter, terminal, TerminalSetup::size);
     }
@@ -68,6 +71,7 @@ public final class TerminalFrameRenderer extends LoopRunner {
         byte[] painted;
         try {
             painted = painter.paint(image, cols, rows);
+            lastPaintError = null;
         } catch (IOException e) {
             // Drop this frame rather than retrying it: the next frame supersedes it
             // anyway, and retrying every tick would spam a broken terminal. The
@@ -77,6 +81,10 @@ public final class TerminalFrameRenderer extends LoopRunner {
             // and exits before the terminal is set up. What lands here is a genuine
             // transient: chafa dying mid-session, a corrupt image, a full disk.
             lastFrameVersion = version;
+            // stderr is inside the alt screen, so a stack trace there is invisible:
+            // the next repaint wipes it. Surface the reason in the status line.
+            lastPaintError = e.getMessage();
+            terminal.statusLine(rows, statusText(image, cols, rows));
             throw new IllegalStateException("frame paint failed: " + e.getMessage(), e);
         }
 
@@ -107,8 +115,18 @@ public final class TerminalFrameRenderer extends LoopRunner {
     }
 
     private String statusText(BufferedImage image, int cols, int rows) {
-        return String.format(" Voir %dx%d | %dx%d cells | %s | READ-ONLY | Ctrl-C to quit",
+        String base = String.format(" Voir %dx%d | %dx%d cells | %s | READ-ONLY | Ctrl-C to quit",
                 image.getWidth(), image.getHeight(), cols, rows, painter.name());
+        String error = lastPaintError;
+        if (error != null) {
+            return " PAINT FAILED: " + error + " | " + painter.name() + " | try -chafaFormat symbols";
+        }
+        return base;
+    }
+
+    /** The last paint error, for tests and diagnostics. Null when painting works. */
+    public String lastPaintError() {
+        return lastPaintError;
     }
 
     /** Forces a repaint on the next tick (used after a reconnect). */

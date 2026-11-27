@@ -111,31 +111,20 @@ public final class ChafaPainter implements FramePainter {
     }
 
     /**
-     * Picks a format from the environment. Only a weak hint is available before
-     * trying, so this is deliberately conservative: sixel when the terminal says
-     * so, otherwise the portable symbols path.
+     * Picks a format. Defaults to {@code symbols}: it works in every terminal that
+     * can show block characters.
+     *
+     * <p>Sixel is deliberately <em>not</em> guessed from environment variables. An
+     * earlier version tried, and it produced a black screen on a terminal whose
+     * {@code TERM} looked capable but which silently ignored the escape sequences.
+     * Sixel has to be asked for explicitly with {@code -chafaFormat sixel}.</p>
      */
     public static String detectFormat() {
         String override = System.getenv("VOIR_CHAFA_FORMAT");
         if (override != null && !override.isBlank()) {
             return override.trim();
         }
-        String term = lower(System.getenv("TERM"));
-        String colorterm = lower(System.getenv("COLORTERM"));
-        String program = lower(System.getenv("TERM_PROGRAM"));
-        if (term.contains("sixel") || colorterm.contains("sixel")) {
-            return "sixel";
-        }
-        // Terminals with reliable sixel support.
-        if (term.contains("mlterm") || term.contains("yaft") || term.contains("foot")
-                || program.contains("wezterm") || program.contains("mintty")) {
-            return "sixel";
-        }
         return DEFAULT_FORMAT;
-    }
-
-    private static String lower(String value) {
-        return value == null ? "" : value.toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Whether chafa can be found on PATH (used for a friendly startup warning). */
