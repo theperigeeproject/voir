@@ -72,6 +72,10 @@ public final class TerminalFrameRenderer extends LoopRunner {
             // Drop this frame rather than retrying it: the next frame supersedes it
             // anyway, and retrying every tick would spam a broken terminal. The
             // error is counted by LoopRunner.
+            //
+            // NOTE: a *missing* chafa never reaches here — TerminalMain preflights it
+            // and exits before the terminal is set up. What lands here is a genuine
+            // transient: chafa dying mid-session, a corrupt image, a full disk.
             lastFrameVersion = version;
             throw new IllegalStateException("frame paint failed: " + e.getMessage(), e);
         }
