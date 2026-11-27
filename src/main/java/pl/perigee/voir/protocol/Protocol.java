@@ -41,6 +41,7 @@ public final class Protocol {
     public static final String FRM = "FRM";
     public static final String TILE = "TILE";
     public static final String DBG = "DBG";
+    public static final String PONG = "PONG";
 
     // Sub-image data types
     public static final int TYPE_JPG = 0;

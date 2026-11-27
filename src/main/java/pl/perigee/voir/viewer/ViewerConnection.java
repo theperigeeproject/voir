@@ -20,6 +20,7 @@ import java.util.Arrays;
 public class ViewerConnection extends LoopRunner {
 
     private final TransportSource transportSource;
+    private final ViewerMemory memory = ViewerMemory.getInstance();
 
     private Transmitter sender;
     private Receiver receiver;
@@ -100,6 +101,7 @@ public class ViewerConnection extends LoopRunner {
             }
             // Actual read count only; `available` can over-report and trailing
             // zeros would corrupt the message stream.
+            memory.getLastPeerBytesMs().set(System.currentTimeMillis());
             receiver.accept(read == buf.length ? buf : Arrays.copyOf(buf, read));
         } catch (IOException e) {
             transport.close();
@@ -108,7 +110,6 @@ public class ViewerConnection extends LoopRunner {
     }
 
     private void onMessage(Message message) {
-        ViewerMemory memory = ViewerMemory.getInstance();
         if (message instanceof Message.Resolution r) {
             nativeWidth = r.x();
             nativeHeight = r.y();
@@ -137,6 +138,8 @@ public class ViewerConnection extends LoopRunner {
             memory.getDebugVersion().incrementAndGet();
             System.out.println(d.text());
         }
+        // Message.Pong needs no handling beyond the incoming-bytes stamp that
+        // readIncoming already does.
     }
 
     /**
@@ -442,6 +445,7 @@ public class ViewerConnection extends LoopRunner {
         if (transport != null) {
             transport.close();
         }
+        resetSession();
         System.out.println("Disconnected from host.");
     }
 }

@@ -43,6 +43,11 @@ public final class Transmitter {
         send(Protocol.TILE + size);
     }
 
+    /** Sends {@code PONG} — the reply to a viewer heartbeat. */
+    public void sendPong() throws IOException {
+        send(Protocol.PONG);
+    }
+
     /** Sends {@code DBG{text}} — a multi-line diagnostics report. */
     public void sendDebug(String text) throws IOException {
         send(Protocol.DBG + text);

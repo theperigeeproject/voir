@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -60,6 +61,15 @@ public final class ViewerMemory {
 
     /** Incremented on each report, so the UI can tell a fresh reply from a stale one. */
     private final AtomicInteger debugVersion = new AtomicInteger(0);
+
+    /**
+     * Wall-clock millis of the last bytes received from the host, or 0 when no
+     * baseline is established. The {@link HostWatchdog} uses it.
+     */
+    private final AtomicLong lastPeerBytesMs = new AtomicLong(0);
+
+    /** How long the host may stay silent before the viewer drops the connection. */
+    private final AtomicInteger peerTimeoutMs = new AtomicInteger(20000);
 
     private ViewerMemory() {
     }
@@ -130,5 +140,13 @@ public final class ViewerMemory {
 
     public AtomicInteger getDebugVersion() {
         return debugVersion;
+    }
+
+    public AtomicLong getLastPeerBytesMs() {
+        return lastPeerBytesMs;
+    }
+
+    public AtomicInteger getPeerTimeoutMs() {
+        return peerTimeoutMs;
     }
 }

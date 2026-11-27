@@ -19,7 +19,7 @@ import pl.perigee.voir.transport.TransportSource;
  *   -port PORT     server: listen port · client: dial port
  *   -threads N     sender: worker threads for tile compare/compress (default: CPU cores)
  *   -superkey T    sender: super-key mapping WIN|MAC|AUTO (default AUTO)
- *   -peerTimeout M sender: ms of peer silence before the connection is dropped (default 20000)
+ *   -peerTimeout M sender/viewer: ms of peer silence before dropping the connection (default 20000)
  * </pre>
  */
 public class Main {
@@ -39,7 +39,7 @@ public class Main {
                         parsed.peerTimeoutMs);
                 break;
             case "viewer":
-                pl.perigee.voir.viewer.Main.run(transport);
+                pl.perigee.voir.viewer.Main.run(transport, parsed.peerTimeoutMs);
                 break;
             default:
                 printUsage();
@@ -63,7 +63,7 @@ public class Main {
         System.out.println("  -port     server: listen port · client: dial port (default 5069)");
         System.out.println("  -threads  sender: worker threads for tile compare/compress (default: CPU cores)");
         System.out.println("  -superkey sender: super-key mapping WIN|MAC|AUTO (default AUTO)");
-        System.out.println("  -peerTimeout sender: ms of peer silence before dropping the connection (default 20000)");
+        System.out.println("  -peerTimeout sender/viewer: ms of peer silence before dropping the connection (default 20000)");
     }
 
     /** Parsed command-line arguments. */

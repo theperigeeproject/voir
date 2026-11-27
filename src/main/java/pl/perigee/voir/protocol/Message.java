@@ -25,4 +25,12 @@ public interface Message {
 
     /** Sender diagnostics report, multi-line text: {@code DBG{text}}. */
     record Debug(String text) implements Message {}
+
+    /**
+     * Reply to a {@code NOOP} heartbeat: {@code PONG}.
+     *
+     * <p>The host sends nothing while the screen is still, so the viewer's
+     * liveness check needs a guaranteed periodic answer.</p>
+     */
+    record Pong() implements Message {}
 }

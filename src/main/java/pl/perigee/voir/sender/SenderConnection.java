@@ -135,6 +135,8 @@ public final class SenderConnection extends SenderLoopRunner {
             sendDump();
         } else if (command instanceof Command.Debug) {
             sendDebugReport();
+        } else if (command instanceof Command.Noop) {
+            sendPong();
         } else if (command instanceof Command.Auto) {
             memory.getAutoSend().set(true);
         } else if (command instanceof Command.Stop) {
@@ -223,8 +225,28 @@ public final class SenderConnection extends SenderLoopRunner {
         }
     }
 
-    /** Sends the current diagnostics report back to the viewer. */
-    private void sendDebugReport() {
+    /**
+     * Answers a {@code NOOP} heartbeat with {@code PONG}.
+     *
+     * <p>The host is otherwise silent while the screen is still (cursor dedup,
+     * no dirty tiles), so without this reply the viewer cannot tell a quiet host
+     * from a dead one.</p>
+     */
+    private void sendPong() {
+        if (transmitter == null) {
+            return;
+        }
+        memory.acquireTransmitting();
+        try {
+            transmitter.sendPong();
+        } catch (IOException e) {
+            dropSession(transportSource.current(), "pong send failed");
+        } finally {
+            memory.releaseTransmitting();
+        }
+    }
+
+    /** Sends the current diagnostics report back to the viewer. */    private void sendDebugReport() {
         String report = Diagnostics.build();
         System.out.print(report);
         if (transmitter == null) {

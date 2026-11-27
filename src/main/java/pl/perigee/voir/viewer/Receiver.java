@@ -42,9 +42,12 @@ public final class Receiver {
         if (payload.length < 3) {
             return null;
         }
-        // TILE is a 4-character prefix; check it before the 3-char switch.
+        // TILE and PONG are 4-character prefixes; check them before the 3-char switch.
         if (payload.length >= 4 && startsWith(payload, Protocol.TILE)) {
             return parseTileSize(payload);
+        }
+        if (payload.length >= 4 && startsWith(payload, Protocol.PONG)) {
+            return new Message.Pong();
         }
         String prefix = new String(payload, 0, 3, StandardCharsets.US_ASCII);
         switch (prefix) {
