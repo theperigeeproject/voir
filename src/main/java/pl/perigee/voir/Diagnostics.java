@@ -82,7 +82,8 @@ public final class Diagnostics {
     private static String codecName(int codecType) {
         return switch (codecType) {
             case Protocol.TYPE_PNG -> Protocol.PNG;
-            case Protocol.TYPE_MIXED -> Protocol.MIXED;
+            case Protocol.TYPE_MIXED_SIZE -> Protocol.MIXED_SIZE;
+            case Protocol.TYPE_MIXED_TIME -> Protocol.MIXED_TIME;
             default -> Protocol.JPG;
         };
     }

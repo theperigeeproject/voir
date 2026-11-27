@@ -94,12 +94,13 @@ public final class Transmitter {
         send(Protocol.SETTILE + size);
     }
 
-    /** Sends {@code SETCODEC{JPG|PNG|MIXED}} — request a codec change. */
+    /** Sends {@code SETCODEC{JPG|PNG|MIXED_SIZE|MIXED_TIME}} — request a codec change. */
     public void sendSetCodec(pl.perigee.voir.protocol.Command.Codec codec) throws IOException {
         String name = switch (codec) {
             case JPG -> Protocol.JPG;
             case PNG -> Protocol.PNG;
-            case MIXED -> Protocol.MIXED;
+            case MIXED_SIZE -> Protocol.MIXED_SIZE;
+            case MIXED_TIME -> Protocol.MIXED_TIME;
         };
         send(Protocol.SETCODEC + name);
     }

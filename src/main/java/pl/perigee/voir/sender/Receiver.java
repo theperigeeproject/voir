@@ -139,7 +139,7 @@ public final class Receiver {
     }
 
     private static Command.SetCodec parseSetCodec(String s) {
-        // "SETCODEC{JPG|PNG|MIXED}"
+        // "SETCODEC{JPG|PNG|MIXED_SIZE|MIXED_TIME}"
         String codec = s.substring(Protocol.SETCODEC.length());
         if (codec.equals(Protocol.JPG)) {
             return new Command.SetCodec(Command.Codec.JPG);
@@ -147,8 +147,11 @@ public final class Receiver {
         if (codec.equals(Protocol.PNG)) {
             return new Command.SetCodec(Command.Codec.PNG);
         }
-        if (codec.equals(Protocol.MIXED)) {
-            return new Command.SetCodec(Command.Codec.MIXED);
+        if (codec.equals(Protocol.MIXED_SIZE)) {
+            return new Command.SetCodec(Command.Codec.MIXED_SIZE);
+        }
+        if (codec.equals(Protocol.MIXED_TIME)) {
+            return new Command.SetCodec(Command.Codec.MIXED_TIME);
         }
         return null;
     }

@@ -173,7 +173,8 @@ public final class SenderConnection extends SenderLoopRunner {
             memory.getCodecType().set(switch (c.codec()) {
                 case JPG -> Protocol.TYPE_JPG;
                 case PNG -> Protocol.TYPE_PNG;
-                case MIXED -> Protocol.TYPE_MIXED;
+                case MIXED_SIZE -> Protocol.TYPE_MIXED_SIZE;
+                case MIXED_TIME -> Protocol.TYPE_MIXED_TIME;
             });
         } else if (command instanceof Command.SetSuperKey s) {
             memory.getSuperKeyType().set(s.type());

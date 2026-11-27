@@ -137,14 +137,20 @@ public final class MainMenuBar extends JMenuBar {
         jpgItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.JPG));
         JRadioButtonMenuItem pngItem = new JRadioButtonMenuItem("PNG");
         pngItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.PNG));
-        JRadioButtonMenuItem mixedItem = new JRadioButtonMenuItem("Mixed");
-        mixedItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.MIXED));
+        // The two mixed modes optimise different things: bytes on the wire vs.
+        // time to produce the tile.
+        JRadioButtonMenuItem mixedSizeItem = new JRadioButtonMenuItem("Mixed (size)");
+        mixedSizeItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.MIXED_SIZE));
+        JRadioButtonMenuItem mixedTimeItem = new JRadioButtonMenuItem("Mixed (speed)");
+        mixedTimeItem.addActionListener(e -> connection.sendSetCodec(Command.Codec.MIXED_TIME));
         codecGroup.add(jpgItem);
         codecGroup.add(pngItem);
-        codecGroup.add(mixedItem);
+        codecGroup.add(mixedSizeItem);
+        codecGroup.add(mixedTimeItem);
         codecMenu.add(jpgItem);
         codecMenu.add(pngItem);
-        codecMenu.add(mixedItem);
+        codecMenu.add(mixedSizeItem);
+        codecMenu.add(mixedTimeItem);
         settingsMenu.add(codecMenu);
 
         JMenu superKeyMenu = new JMenu("Super key");

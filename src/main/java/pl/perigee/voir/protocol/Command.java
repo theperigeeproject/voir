@@ -32,7 +32,7 @@ public interface Command {
     /** Request a tile size change: {@code SETTILE{size}}. */
     record SetTileSize(int size) implements Command {}
 
-    /** Request a codec change: {@code SETCODEC{JPG|PNG|MIXED}}. */
+    /** Request a codec change: {@code SETCODEC{JPG|PNG|MIXED_SIZE|MIXED_TIME}}. */
     record SetCodec(Codec codec) implements Command {}
 
     /** Request a worker-thread count change: {@code SETTHREADS{n}}. */
@@ -60,5 +60,10 @@ public interface Command {
 
     enum KeyAction { DOWN, UP, PRESS }
 
-    enum Codec { JPG, PNG, MIXED }
+    /**
+     * Codec modes. The two {@code MIXED_*} modes both encode a tile twice and
+     * then differ in what they optimise: size on the wire vs. time to first
+     * result.
+     */
+    enum Codec { JPG, PNG, MIXED_SIZE, MIXED_TIME }
 }

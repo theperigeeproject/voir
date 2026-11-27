@@ -83,18 +83,35 @@ class ProtocolExchangeTest {
         viewerTransmitter.sendSetTileSize(64);
         viewerTransmitter.sendSetCodec(Command.Codec.PNG);
         viewerTransmitter.sendSetCodec(Command.Codec.JPG);
-        viewerTransmitter.sendSetCodec(Command.Codec.MIXED);
+        viewerTransmitter.sendSetCodec(Command.Codec.MIXED_SIZE);
+        viewerTransmitter.sendSetCodec(Command.Codec.MIXED_TIME);
         viewerTransmitter.sendSetThreads(8);
 
         senderReceiver.accept(wire.toByteArray());
 
-        assertEquals(6, commands.size());
+        assertEquals(7, commands.size());
         assertEquals(new Command.Scroll(-3), commands.get(0));
         assertEquals(new Command.SetTileSize(64), commands.get(1));
         assertEquals(new Command.SetCodec(Command.Codec.PNG), commands.get(2));
         assertEquals(new Command.SetCodec(Command.Codec.JPG), commands.get(3));
-        assertEquals(new Command.SetCodec(Command.Codec.MIXED), commands.get(4));
-        assertEquals(new Command.SetThreads(8), commands.get(5));
+        assertEquals(new Command.SetCodec(Command.Codec.MIXED_SIZE), commands.get(4));
+        assertEquals(new Command.SetCodec(Command.Codec.MIXED_TIME), commands.get(5));
+        assertEquals(new Command.SetThreads(8), commands.get(6));
+    }
+
+    @Test
+    void bareMixedCodecIsNotAccepted() throws IOException {
+        // The ambiguous token is gone: only the two explicit mixed modes parse.
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        FrameEncoder encoder = new FrameEncoder();
+        pl.perigee.voir.sender.Receiver senderReceiver = new pl.perigee.voir.sender.Receiver();
+        List<Command> commands = new ArrayList<>();
+        senderReceiver.setCommandDispatcher(commands::add);
+
+        wire.write(encoder.encode((Protocol.SETCODEC + "MIXED").getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+        senderReceiver.accept(wire.toByteArray());
+
+        assertEquals(0, commands.size());
     }
 
     @Test

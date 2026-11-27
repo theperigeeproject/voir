@@ -47,12 +47,25 @@ public final class Protocol {
     public static final int TYPE_JPG = 0;
     public static final int TYPE_PNG = 1;
 
-    // Codec selection modes (SETCODEC payload). MIXED is a mode, not a wire
-    // type: each tile is encoded as JPG or PNG and sent with that concrete type.
-    public static final int TYPE_MIXED = 2;
+    // Codec selection modes (SETCODEC payload). A mode is not a wire type:
+    // each MIXED_* mode encodes a tile as JPG or PNG and sends it with that
+    // concrete TYPE_JPG / TYPE_PNG.
+    //
+    // MIXED_SIZE (2): encode both, send the smaller one. Optimises bytes on the
+    // wire — transfer, not fidelity. A slightly larger PNG can lose to a lossy
+    // JPEG here; that is the deal this mode makes.
+    public static final int TYPE_MIXED_SIZE = 2;
 
-    // Codec names (SETCODEC payload)
+    // MIXED_TIME (3): encode both in parallel, send whichever finishes first and
+    // abandon the other. Optimises tile latency, not size (JPEG nearly always
+    // wins the race).
+    public static final int TYPE_MIXED_TIME = 3;
+
+    // Codec names (SETCODEC payload). There is deliberately no bare "MIXED" on
+    // the wire: the two mixed modes are the only options, so nothing parses two
+    // ways. Renamed before release, which is why no compatibility alias exists.
     public static final String JPG = "JPG";
     public static final String PNG = "PNG";
-    public static final String MIXED = "MIXED";
+    public static final String MIXED_SIZE = "MIXED_SIZE";
+    public static final String MIXED_TIME = "MIXED_TIME";
 }
