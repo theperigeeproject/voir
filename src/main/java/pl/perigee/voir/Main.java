@@ -20,6 +20,8 @@ import pl.perigee.voir.transport.TransportSource;
  *   -threads N     sender: worker threads for tile compare/compress (default: CPU cores)
  *   -superkey T    sender: super-key mapping WIN|MAC|AUTO (default AUTO)
  *   -peerTimeout M sender/viewer: ms of peer silence before dropping the connection (default 20000)
+ *   -terminal      viewer: render into the terminal (chafa) instead of a Swing window; read-only
+ *   -chafaFormat F viewer/-terminal: chafa --format value, e.g. symbols|sixel (default: auto)
  * </pre>
  */
 public class Main {
@@ -39,7 +41,12 @@ public class Main {
                         parsed.peerTimeoutMs);
                 break;
             case "viewer":
-                pl.perigee.voir.viewer.Main.run(transport, parsed.peerTimeoutMs);
+                if (parsed.terminal) {
+                    pl.perigee.voir.viewer.terminal.TerminalMain.run(transport,
+                            parsed.peerTimeoutMs, parsed.chafaFormat);
+                } else {
+                    pl.perigee.voir.viewer.Main.run(transport, parsed.peerTimeoutMs);
+                }
                 break;
             default:
                 printUsage();
@@ -64,6 +71,8 @@ public class Main {
         System.out.println("  -threads  sender: worker threads for tile compare/compress (default: CPU cores)");
         System.out.println("  -superkey sender: super-key mapping WIN|MAC|AUTO (default AUTO)");
         System.out.println("  -peerTimeout sender/viewer: ms of peer silence before dropping the connection (default 20000)");
+        System.out.println("  -terminal viewer: render into the terminal with chafa instead of a Swing window (read-only)");
+        System.out.println("  -chafaFormat viewer/-terminal: chafa --format value, e.g. symbols|sixel (default: auto-detect)");
     }
 
     /** Parsed command-line arguments. */
@@ -75,6 +84,8 @@ public class Main {
         int threads = Runtime.getRuntime().availableProcessors();
         SuperKeyType superKey = SuperKeyType.AUTO;
         int peerTimeoutMs = pl.perigee.voir.sender.SenderMemory.getInstance().getPeerTimeoutMs().get();
+        boolean terminal = false;
+        String chafaFormat = null;
 
         static Args parse(String[] args) {
             if (args.length < 2) {
@@ -134,6 +145,15 @@ public class Main {
                         } catch (NumberFormatException e) {
                             return null;
                         }
+                        break;
+                    case "-terminal":
+                        parsed.terminal = true;
+                        break;
+                    case "-chafaFormat":
+                        if (i + 1 >= args.length) {
+                            return null;
+                        }
+                        parsed.chafaFormat = args[++i];
                         break;
                     default:
                         return null;
