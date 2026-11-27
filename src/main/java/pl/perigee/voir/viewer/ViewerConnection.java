@@ -54,12 +54,29 @@ public class ViewerConnection extends LoopRunner {
         receiver = null;
     }
 
-    /** Initializes the receiver/transmitter once a transport is available. */
+    /**
+     * Initializes the receiver/transmitter once a transport is available, then
+     * immediately asks for a full frame and starts streaming.
+     *
+     * <p>{@code DUMP} and {@code AUTO} are independent on the sender: DUMP sends
+     * RES/DSP/TILE, a full frame and CUR without touching {@code autoSend};
+     * AUTO only flips {@code autoSend}. Sending both means the first frame
+     * arrives even if no tile changes for a while, and streaming is already on
+     * by then. Runs on every fresh session, so reconnects behave like connects.</p>
+     */
     private void ensureSession(Transport transport) {
-        if (receiver == null) {
-            receiver = new Receiver();
-            sender = new Transmitter(transport.getOutputStream());
-            receiver.setMessageDispatcher(this::onMessage);
+        if (receiver != null) {
+            return;
+        }
+        receiver = new Receiver();
+        sender = new Transmitter(transport.getOutputStream());
+        receiver.setMessageDispatcher(this::onMessage);
+        try {
+            sender.sendAuto();
+            sender.sendDump();
+        } catch (IOException e) {
+            transport.close();
+            resetSession();
         }
     }
 

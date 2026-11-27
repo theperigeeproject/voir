@@ -351,12 +351,18 @@ public final class SenderConnection extends SenderLoopRunner {
         }
     }
 
-    /** Sends every tile regardless of change state (full frame). */
+    /**
+     * Sends every tile regardless of change state (full frame).
+     *
+     * <p>Records the generation it streamed, so the AUTO path does not
+     * immediately resend the same changed tiles on the very next tick.</p>
+     */
     private void sendFullFrame() {
         FrameData frame = memory.getFrame().get();
         if (frame == null) {
             return;
         }
+        long generation = memory.getGeneration().get();
         memory.acquireTransmitting();
         try {
             for (int r = 0; r < frame.rows; r++) {
@@ -370,6 +376,7 @@ public final class SenderConnection extends SenderLoopRunner {
                 }
             }
             transmitter.sendFrameEnd();
+            lastSentGeneration = generation;
         } catch (IOException e) {
             closeTransport();
         } finally {
