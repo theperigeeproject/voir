@@ -127,6 +127,10 @@ class RoleTransportEndToEndTest {
         assertEquals(1280, vm.getDisplayWidth().get());
         assertEquals(720, vm.getDisplayHeight().get());
         assertEquals(64, vm.getTileSize().get());
+        // The cursor (CUR) is sent AFTER the frame boundary (FRM) in a DUMP, so it
+        // lands asynchronously relative to the frame-version bump the helper waits
+        // on. Await it explicitly rather than asserting it mid-flight.
+        TestSupport.awaitTrue("cursor received", () -> vm.getCursorX().get() == 100, 5000);
         assertEquals(100, vm.getCursorX().get());
         assertEquals(200, vm.getCursorY().get());
         assertTrue(vm.getPendingTiles().size() >= 1);
