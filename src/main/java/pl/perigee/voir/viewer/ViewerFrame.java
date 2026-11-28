@@ -14,13 +14,17 @@ public final class ViewerFrame extends JFrame {
     private final ViewerConnection connection;
 
     public ViewerFrame(ViewerConnection connection) {
+        this(connection, false);
+    }
+
+    public ViewerFrame(ViewerConnection connection, boolean readOnly) {
         super("Voir");
         this.connection = connection;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         ScreenPanel panel = new ScreenPanel();
-        new InputHandler(panel, connection);
+        new InputHandler(panel, connection, readOnly);
 
         JPanel content = new JPanel(new BorderLayout());
         content.add(panel, BorderLayout.CENTER);

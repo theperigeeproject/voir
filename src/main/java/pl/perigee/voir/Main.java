@@ -22,6 +22,7 @@ import pl.perigee.voir.transport.TransportSource;
  *   -peerTimeout M sender/viewer: ms of peer silence before dropping the connection (default 20000)
  *   -terminal      viewer: render into the terminal (chafa) instead of a Swing window; read-only
  *   -chafaFormat F viewer/-terminal: chafa --format value, e.g. symbols|sixel (default: auto)
+ *   -readonly      sender: ignore all remote input · viewer: watch without forwarding input
  * </pre>
  */
 public class Main {
@@ -38,14 +39,14 @@ public class Main {
         switch (parsed.role) {
             case "sender":
                 pl.perigee.voir.sender.Main.run(transport, parsed.threads, parsed.superKey,
-                        parsed.peerTimeoutMs);
+                        parsed.peerTimeoutMs, parsed.readonly);
                 break;
             case "viewer":
                 if (parsed.terminal) {
                     pl.perigee.voir.viewer.terminal.TerminalMain.run(transport,
                             parsed.peerTimeoutMs, parsed.chafaFormat);
                 } else {
-                    pl.perigee.voir.viewer.Main.run(transport, parsed.peerTimeoutMs);
+                    pl.perigee.voir.viewer.Main.run(transport, parsed.peerTimeoutMs, parsed.readonly);
                 }
                 break;
             default:
@@ -73,6 +74,7 @@ public class Main {
         System.out.println("  -peerTimeout sender/viewer: ms of peer silence before dropping the connection (default 20000)");
         System.out.println("  -terminal viewer: render into the terminal with chafa instead of a Swing window (read-only)");
         System.out.println("  -chafaFormat viewer/-terminal: chafa --format value, e.g. symbols|sixel (default: auto-detect)");
+        System.out.println("  -readonly sender/viewer: ignore all remote input (sender) or watch without forwarding input (viewer)");
     }
 
     /** Parsed command-line arguments. */
@@ -85,6 +87,7 @@ public class Main {
         SuperKeyType superKey = SuperKeyType.AUTO;
         int peerTimeoutMs = pl.perigee.voir.sender.SenderMemory.getInstance().getPeerTimeoutMs().get();
         boolean terminal = false;
+        boolean readonly = false;
         String chafaFormat = null;
 
         static Args parse(String[] args) {
@@ -148,6 +151,9 @@ public class Main {
                         break;
                     case "-terminal":
                         parsed.terminal = true;
+                        break;
+                    case "-readonly":
+                        parsed.readonly = true;
                         break;
                     case "-chafaFormat":
                         if (i + 1 >= args.length) {

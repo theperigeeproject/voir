@@ -33,10 +33,21 @@ public final class InputHandler {
     private Point lastMovePoint = new Point(0, 0);
 
     public InputHandler(ScreenPanel panel, ViewerConnection connection) {
+        this(panel, connection, false);
+    }
+
+    /**
+     * When {@code readOnly} is true, no input listeners are registered: the
+     * viewer forwards nothing, but streaming control (AUTO/DUMP) and heartbeats
+     * (NOOP) still flow through the connection — those are not input.
+     */
+    public InputHandler(ScreenPanel panel, ViewerConnection connection, boolean readOnly) {
         this.panel = panel;
         this.connection = connection;
-        register();
-        registerTabDispatcher();
+        if (!readOnly) {
+            register();
+            registerTabDispatcher();
+        }
     }
 
     private void register() {

@@ -4,10 +4,10 @@
 # Voir is NOT a Quarkus app and reads NO properties file: every setting is a
 # CLI argument, passed straight through to the jar. Build first with ./build.sh.
 #
-#   ./run.sh -sender -server [-port 5069] [-threads N] [-superkey WIN|MAC|AUTO]
-#   ./run.sh -sender -client -host HOST [-port 5069]
-#   ./run.sh -viewer -client -host HOST [-port 5069]
-#   ./run.sh -viewer -server [-port 5069]
+#   ./run.sh -sender -server [-port 5069] [-threads N] [-superkey WIN|MAC|AUTO] [-readonly]
+#   ./run.sh -sender -client -host HOST [-port 5069] [-readonly]
+#   ./run.sh -viewer -client -host HOST [-port 5069] [-readonly]
+#   ./run.sh -viewer -server [-port 5069] [-readonly]
 #
 # With no arguments the jar prints its usage and exits.
 set -euo pipefail

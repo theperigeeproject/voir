@@ -31,6 +31,15 @@ public class Main {
      * heartbeat before the viewer drops the connection and reconnects.
      */
     public static void run(TransportSource transport, int peerTimeoutMs) {
+        run(transport, peerTimeoutMs, false);
+    }
+
+    /**
+     * Starts the viewer with an optional read-only flag: when true, the viewer
+     * watches without forwarding any input (mouse/keyboard), while still sending
+     * streaming control (AUTO/DUMP) and heartbeats (NOOP).
+     */
+    public static void run(TransportSource transport, int peerTimeoutMs, boolean readOnly) {
         System.out.println("Voir viewer starting...");
 
         ViewerMemory.getInstance().getPeerTimeoutMs().set(Math.max(1, peerTimeoutMs));
@@ -64,7 +73,7 @@ public class Main {
         heartbeatThread.start();
         watchdogThread.start();
 
-        ViewerFrame frame = new ViewerFrame(connection);
+        ViewerFrame frame = new ViewerFrame(connection, readOnly);
         frame.showFrame();
 
         System.out.println("Viewer running.");

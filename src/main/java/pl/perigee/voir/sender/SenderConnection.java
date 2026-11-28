@@ -26,6 +26,9 @@ public final class SenderConnection extends SenderLoopRunner {
     private final TransportSource transportSource;
     private final InputExecutor input;
 
+    /** When true, remote input (move / buttons / scroll / keys) is ignored. */
+    private final boolean forceReadOnly;
+
     private Receiver receiver;
     private Transmitter transmitter;
 
@@ -45,14 +48,25 @@ public final class SenderConnection extends SenderLoopRunner {
     private int lastSentTileSize = -1;
 
     public SenderConnection(TransportSource transportSource) {
-        this(transportSource, new RobotInputExecutor());
+        this(transportSource, new RobotInputExecutor(), false);
+    }
+
+    /** Sender role with an explicit force-read-only flag. */
+    public SenderConnection(TransportSource transportSource, boolean forceReadOnly) {
+        this(transportSource, new RobotInputExecutor(), forceReadOnly);
     }
 
     /** Test seam: inject an input executor (e.g. a fake for headless tests). */
     public SenderConnection(TransportSource transportSource, InputExecutor input) {
+        this(transportSource, input, false);
+    }
+
+    public SenderConnection(TransportSource transportSource, InputExecutor input,
+                            boolean forceReadOnly) {
         super("sender-connection", 50);
         this.transportSource = transportSource;
         this.input = input;
+        this.forceReadOnly = forceReadOnly;
     }
 
     @Override
@@ -131,6 +145,9 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     private void onCommand(Command command) {
+        if (forceReadOnly && isInputCommand(command)) {
+            return; // force read-only: remote input is ignored, control still works
+        }
         if (command instanceof Command.Dump) {
             sendDump();
         } else if (command instanceof Command.Debug) {
@@ -196,6 +213,14 @@ public final class SenderConnection extends SenderLoopRunner {
             }
         }
         // Unknown command: ignore.
+    }
+
+    /** Input commands are MOVE, mouse buttons, scroll and keys — everything else is control. */
+    private static boolean isInputCommand(Command command) {
+        return command instanceof Command.Move
+                || command instanceof Command.MouseButton
+                || command instanceof Command.Scroll
+                || command instanceof Command.Key;
     }
 
     /**

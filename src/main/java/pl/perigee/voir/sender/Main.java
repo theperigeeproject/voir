@@ -43,6 +43,16 @@ public class Main {
      */
     public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType,
                            int peerTimeoutMs) {
+        run(transport, workerThreads, superKeyType, peerTimeoutMs, false);
+    }
+
+    /**
+     * Starts the sender role with an explicit peer-silence timeout and an
+     * optional force-read-only flag: when true, the sender streams and answers
+     * control commands but ignores every remote input command.
+     */
+    public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType,
+                           int peerTimeoutMs, boolean forceReadOnly) {
         System.out.println("Voir sender starting...");
 
         SenderMemory memory = SenderMemory.getInstance();
@@ -57,7 +67,7 @@ public class Main {
         ScreenHarvester harvester = new ScreenHarvester();
         Compressor compressor = new Compressor(workerThreads);
         CursorTracker cursorTracker = new CursorTracker();
-        SenderConnection connection = new SenderConnection(transport);
+        SenderConnection connection = new SenderConnection(transport, forceReadOnly);
         PeerWatchdog watchdog = new PeerWatchdog(transport);
         GcLoopRunner gc = new GcLoopRunner(5000);
 
