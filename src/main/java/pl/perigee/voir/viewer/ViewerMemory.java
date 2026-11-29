@@ -61,6 +61,9 @@ public final class ViewerMemory {
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
 
+    /** Toggle: draw the rolling stats overlay directly on the canvas. */
+    private final AtomicBoolean showStats = new AtomicBoolean(false);
+
     /** The composed image painted by the UI. */
     private final AtomicReference<BufferedImage> composedImage = new AtomicReference<>();
 
@@ -158,6 +161,10 @@ public final class ViewerMemory {
 
     public AtomicBoolean getIncrementalPaint() {
         return incrementalPaint;
+    }
+
+    public AtomicBoolean getShowStats() {
+        return showStats;
     }
 
     public AtomicReference<BufferedImage> getComposedImage() {

@@ -24,8 +24,8 @@ public final class UpdateStats {
     /** Tiles per second (updated tiles x fps). */
     public int updateTilesPerSec;
 
-    /** Peak frames per second seen. */
-    public float updateMaxFrames;
+    /** Max tile count seen (updated tiles in the latest frame). */
+    public int updateMaxTiles;
 
     /** Traffic per update, in bytes. */
     public float trafficPerUpdate;

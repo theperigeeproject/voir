@@ -74,7 +74,7 @@ public final class UpdateHistory {
         target.updateFps -= source.updateFps;
         target.updateFrameCount -= source.updateFrameCount;
         target.updateTilesPerSec -= source.updateTilesPerSec;
-        target.updateMaxFrames -= source.updateMaxFrames;
+        target.updateMaxTiles -= source.updateMaxTiles;
         target.trafficPerUpdate -= source.trafficPerUpdate;
         target.trafficPerSec -= source.trafficPerSec;
         target.trafficPerTile -= source.trafficPerTile;
@@ -86,7 +86,7 @@ public final class UpdateHistory {
         target.updateFps = source.updateFps;
         target.updateFrameCount = source.updateFrameCount;
         target.updateTilesPerSec = source.updateTilesPerSec;
-        target.updateMaxFrames = source.updateMaxFrames;
+        target.updateMaxTiles = source.updateMaxTiles;
         target.trafficPerUpdate = source.trafficPerUpdate;
         target.trafficPerSec = source.trafficPerSec;
         target.trafficPerTile = source.trafficPerTile;
@@ -98,7 +98,7 @@ public final class UpdateHistory {
         target.updateFps += source.updateFps;
         target.updateFrameCount += source.updateFrameCount;
         target.updateTilesPerSec += source.updateTilesPerSec;
-        target.updateMaxFrames += source.updateMaxFrames;
+        target.updateMaxTiles += source.updateMaxTiles;
         target.trafficPerUpdate += source.trafficPerUpdate;
         target.trafficPerSec += source.trafficPerSec;
         target.trafficPerTile += source.trafficPerTile;
@@ -110,7 +110,7 @@ public final class UpdateHistory {
         target.updateFps = source.updateFps / divisor;
         target.updateFrameCount = source.updateFrameCount / divisor;
         target.updateTilesPerSec = source.updateTilesPerSec / divisor;
-        target.updateMaxFrames = source.updateMaxFrames / divisor;
+        target.updateMaxTiles = source.updateMaxTiles / divisor;
         target.trafficPerUpdate = source.trafficPerUpdate / divisor;
         target.trafficPerSec = source.trafficPerSec / divisor;
         target.trafficPerTile = source.trafficPerTile / divisor;
