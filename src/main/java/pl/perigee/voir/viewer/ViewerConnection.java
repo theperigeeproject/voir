@@ -33,6 +33,9 @@ public class ViewerConnection extends LoopRunner {
     private int displayWidth = 0;
     private int displayHeight = 0;
 
+    /** Tile data bytes received in the current frame (reset on {@code FRM}). */
+    private long frameBytes = 0;
+
     public ViewerConnection(TransportSource transportSource) {
         super("viewer-connection", 50);
         this.transportSource = transportSource;
@@ -123,10 +126,13 @@ public class ViewerConnection extends LoopRunner {
         } else if (message instanceof Message.SubImage img) {
             memory.getPendingTiles().add(img);
             memory.getTilesInFrame().incrementAndGet();
+            frameBytes += img.data().length;
         } else if (message instanceof Message.FrameEnd) {
             memory.getLastFrameTiles().set(memory.getTilesInFrame().getAndSet(0));
             memory.getLastFrameTotalTiles().set(totalTileCount(memory));
             memory.getFrameVersion().incrementAndGet();
+            memory.getLastFrameBytes().set(frameBytes);
+            frameBytes = 0;
         } else if (message instanceof Message.TileSize t) {
             memory.getTileSize().set(t.size());
         } else if (message instanceof Message.Cursor c) {
@@ -320,6 +326,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETCODEC{codec}} command (request codec change). */
     public void sendSetCodec(pl.perigee.voir.protocol.Command.Codec codec) {
+        memory.getCodec().set(codec);
         if (sender == null) {
             return;
         }
@@ -332,6 +339,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETTHREADS{n}} command (request worker-thread count change). */
     public void sendSetThreads(int n) {
+        memory.getWorkerThreads().set(n);
         if (sender == null) {
             return;
         }
@@ -344,6 +352,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETQUALITY{n}} command (request JPEG quality change). */
     public void sendSetQuality(int quality) {
+        memory.getCompressionQuality().set(quality);
         if (sender == null) {
             return;
         }
@@ -356,6 +365,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETHARVEST{ms}} command (request harvest interval change). */
     public void sendSetHarvestInterval(int ms) {
+        memory.getHarvestIntervalMs().set(ms);
         if (sender == null) {
             return;
         }
@@ -368,6 +378,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETCOMPRESS{ms}} command (request compression interval change). */
     public void sendSetCompressInterval(int ms) {
+        memory.getCompressionIntervalMs().set(ms);
         if (sender == null) {
             return;
         }
@@ -380,6 +391,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETCURSOR{ms}} command (request cursor tracking interval change). */
     public void sendSetCursorInterval(int ms) {
+        memory.getCursorIntervalMs().set(ms);
         if (sender == null) {
             return;
         }
