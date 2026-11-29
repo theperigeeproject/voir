@@ -33,8 +33,14 @@ public final class TerminalMain {
      * @param chafaFormat chafa {@code --format} override, or null to auto-detect
      */
     public static void run(TransportSource transport, int peerTimeoutMs, String chafaFormat) {
-        // Preflight BEFORE touching the terminal: a missing painter is a start-up
-        // failure, not a per-frame one, and there is no alt screen to unwind yet.
+        // Preflight BEFORE touching the terminal: running without a TTY paints
+        // escape garbage into whatever stdout is, and a missing painter is a
+        // start-up failure, not a per-frame one. Neither has an alt screen to
+        // unwind yet.
+        if (System.console() == null) {
+            System.err.print(missingTerminalMessage());
+            System.exit(1);
+        }
         if (!ChafaPainter.isAvailable()) {
             System.err.print(missingChafaMessage());
             System.exit(1);
@@ -87,6 +93,16 @@ public final class TerminalMain {
                 ERROR: chafa was not found on PATH, so frames cannot be painted.
                        The terminal viewer (-terminal) needs chafa; nothing else in Voir does.
                        Install it (e.g. `apt install chafa`), or drop -terminal to use the Swing viewer.
+                """;
+    }
+
+    /** The start-up error shown when the viewer is not attached to a terminal. */
+    static String missingTerminalMessage() {
+        return """
+                ERROR: the terminal viewer (-terminal) needs a real terminal (a TTY).
+                       stdout here is not a terminal (e.g. piped, or ssh without -t), so
+                       frames would paint escape garbage. Attach a TTY, or drop -terminal
+                       to use the Swing viewer.
                 """;
     }
 

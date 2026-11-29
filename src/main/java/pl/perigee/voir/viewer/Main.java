@@ -3,6 +3,7 @@ package pl.perigee.voir.viewer;
 import pl.perigee.voir.LoopRunner;
 import pl.perigee.voir.transport.ClientTransport;
 import pl.perigee.voir.transport.TransportSource;
+import java.awt.GraphicsEnvironment;
 
 /**
  * Viewer functional role entry point: watches and controls a sender.
@@ -40,6 +41,12 @@ public class Main {
      * streaming control (AUTO/DUMP) and heartbeats (NOOP).
      */
     public static void run(TransportSource transport, int peerTimeoutMs, boolean readOnly) {
+        // Preflight BEFORE building the Swing frame: the GUI viewer needs a display.
+        if (GraphicsEnvironment.isHeadless()) {
+            System.err.print(missingDisplayMessage());
+            System.exit(1);
+        }
+
         System.out.println("Voir viewer starting...");
 
         ViewerMemory.getInstance().getPeerTimeoutMs().set(Math.max(1, peerTimeoutMs));
@@ -77,5 +84,14 @@ public class Main {
         frame.showFrame();
 
         System.out.println("Viewer running.");
+    }
+
+    /** The start-up error shown when the GUI viewer has no display to draw on. */
+    static String missingDisplayMessage() {
+        return """
+                ERROR: no display is available, so the GUI viewer cannot open a window.
+                       Use -terminal to watch from this terminal (read-only, needs chafa),
+                       or run the viewer from a desktop session.
+                """;
     }
 }

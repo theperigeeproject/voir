@@ -5,6 +5,9 @@ import pl.perigee.voir.LoopRunner;
 import pl.perigee.voir.protocol.SuperKeyType;
 import pl.perigee.voir.transport.ClientTransport;
 import pl.perigee.voir.transport.TransportSource;
+import java.awt.AWTException;
+import java.awt.GraphicsEnvironment;
+import java.awt.Robot;
 
 /**
  * Sender functional role entry point: shares this machine's screen.
@@ -53,6 +56,13 @@ public class Main {
      */
     public static void run(TransportSource transport, int workerThreads, SuperKeyType superKeyType,
                            int peerTimeoutMs, boolean forceReadOnly) {
+        // Preflight BEFORE spinning up any loops: the sender cannot exist without a
+        // display (Robot screen capture). `-readonly` drops remote input, not
+        // capture — the screen still has to be shared.
+        if (!probeEnvironment()) {
+            System.exit(1);
+        }
+
         System.out.println("Voir sender starting...");
 
         SenderMemory memory = SenderMemory.getInstance();
@@ -108,5 +118,44 @@ public class Main {
         }
 
         System.out.println("Sender shutting down.");
+    }
+
+    /**
+     * Verifies the sender can actually share a screen: there is a display and a
+     * {@link Robot} can be created for capture. Prints an actionable message to
+     * stderr and returns false on the first failure.
+     */
+    static boolean probeEnvironment() {
+        if (GraphicsEnvironment.isHeadless()) {
+            System.err.print(missingDisplayMessage());
+            return false;
+        }
+        try {
+            new Robot();
+        } catch (AWTException e) {
+            System.err.print(missingRobotMessage());
+            return false;
+        }
+        return true;
+    }
+
+    /** The start-up error shown when there is no display to capture. */
+    static String missingDisplayMessage() {
+        return """
+                ERROR: no display is available, so the sender cannot capture the screen.
+                       The sender (-sender) shares this machine's screen and needs a graphical
+                       session (X11/Wayland). Run it from a desktop session, not over a plain
+                       ssh connection.
+                """;
+    }
+
+    /** The start-up error shown when a Robot cannot be created for screen capture. */
+    static String missingRobotMessage() {
+        return """
+                ERROR: the OS refused to create a screen-capture Robot (java.awt.AWTException).
+                       Screen capture is required regardless of -readonly (which only drops
+                       remote input). This usually means the display is locked, headless, or
+                       the session lacks permission to capture it.
+                """;
     }
 }

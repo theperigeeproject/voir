@@ -30,4 +30,23 @@ class TerminalPreflightTest {
         assertTrue(lines.length >= 2 && lines.length <= 4, "short enough to read: " + lines.length);
         assertTrue(lines[0].startsWith("ERROR:"), "starts with the severity");
     }
+
+    @Test
+    void missingTerminalMessageExplainsTheFix() {
+        String message = TerminalMain.missingTerminalMessage();
+
+        assertTrue(message.contains("terminal"), message);
+        assertTrue(message.contains("TTY"), message);
+        assertTrue(message.contains("-t"), "names the ssh -t workaround");
+        assertTrue(message.contains("-terminal"), "names the flag that needs it");
+    }
+
+    @Test
+    void missingTerminalMessageIsOneActionableBlock() {
+        String message = TerminalMain.missingTerminalMessage();
+        String[] lines = message.strip().lines().toArray(String[]::new);
+
+        assertTrue(lines.length >= 2 && lines.length <= 4, "short enough to read: " + lines.length);
+        assertTrue(lines[0].startsWith("ERROR:"), "starts with the severity");
+    }
 }
