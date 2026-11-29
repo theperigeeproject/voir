@@ -1,7 +1,9 @@
 package pl.perigee.voir.viewer;
 
 import pl.perigee.voir.protocol.Message;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -42,6 +44,16 @@ public final class ViewerMemory {
 
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
+
+    /** Toggle: overlay the regions updated in the latest frame (GUI viewer). */
+    private final AtomicBoolean showUpdateRegions = new AtomicBoolean(false);
+
+    /** Tile rectangles updated in the most recently completed frame (set on FRM). */
+    private final AtomicReference<List<Rectangle>> lastUpdatedRegions =
+            new AtomicReference<>(List.of());
+
+    /** Wall-clock millis when the most recent frame completed (set on FRM). */
+    private final AtomicLong lastFrameCompletedMs = new AtomicLong(0);
 
     /** The composed image painted by the UI. */
     private final AtomicReference<BufferedImage> composedImage = new AtomicReference<>();
@@ -112,6 +124,18 @@ public final class ViewerMemory {
 
     public AtomicBoolean getIncrementalPaint() {
         return incrementalPaint;
+    }
+
+    public AtomicBoolean getShowUpdateRegions() {
+        return showUpdateRegions;
+    }
+
+    public AtomicReference<List<Rectangle>> getLastUpdatedRegions() {
+        return lastUpdatedRegions;
+    }
+
+    public AtomicLong getLastFrameCompletedMs() {
+        return lastFrameCompletedMs;
     }
 
     public AtomicReference<BufferedImage> getComposedImage() {

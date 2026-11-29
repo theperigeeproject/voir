@@ -5,9 +5,12 @@ import pl.perigee.voir.protocol.Message;
 import pl.perigee.voir.protocol.SuperKeyType;
 import pl.perigee.voir.transport.Transport;
 import pl.perigee.voir.transport.TransportSource;
+import java.awt.Rectangle;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Viewer-side functional role: watches and controls a host.
@@ -24,6 +27,9 @@ public class ViewerConnection extends LoopRunner {
 
     private Transmitter sender;
     private Receiver receiver;
+
+    /** Tile rectangles received in the current frame (reset on FRM). */
+    private final List<Rectangle> frameRegions = new ArrayList<>();
 
     /** Host's native screen resolution (from {@code RES}). */
     private int nativeWidth = 0;
@@ -123,10 +129,14 @@ public class ViewerConnection extends LoopRunner {
         } else if (message instanceof Message.SubImage img) {
             memory.getPendingTiles().add(img);
             memory.getTilesInFrame().incrementAndGet();
+            frameRegions.add(new Rectangle(img.x(), img.y(), img.w(), img.h()));
         } else if (message instanceof Message.FrameEnd) {
             memory.getLastFrameTiles().set(memory.getTilesInFrame().getAndSet(0));
             memory.getLastFrameTotalTiles().set(totalTileCount(memory));
             memory.getFrameVersion().incrementAndGet();
+            memory.getLastUpdatedRegions().set(List.copyOf(frameRegions));
+            memory.getLastFrameCompletedMs().set(System.currentTimeMillis());
+            frameRegions.clear();
         } else if (message instanceof Message.TileSize t) {
             memory.getTileSize().set(t.size());
         } else if (message instanceof Message.Cursor c) {

@@ -112,6 +112,12 @@ public final class MainMenuBar extends JMenuBar {
                 ViewerMemory.getInstance().getIncrementalPaint().set(incrementalItem.isSelected()));
         viewMenu.add(incrementalItem);
 
+        JCheckBoxMenuItem regionsItem = new JCheckBoxMenuItem("Indicate updated regions");
+        regionsItem.setSelected(ViewerMemory.getInstance().getShowUpdateRegions().get());
+        regionsItem.addActionListener(e ->
+                ViewerMemory.getInstance().getShowUpdateRegions().set(regionsItem.isSelected()));
+        viewMenu.add(regionsItem);
+
         return viewMenu;
     }
 
