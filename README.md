@@ -31,13 +31,13 @@ mvn clean package
 Starting up a server exposing it's desktop:
 
 ```bash
-java -jar target/voir-1.3.0.jar -sender -server -port 5069
+java -jar target/voir-1.3.3.jar -sender -server -port 5069
 ```
 
 On the client that watches and controls it:
 
 ```bash
-java -jar target/voir-1.3.0.jar -viewer -client
+java -jar target/voir-1.3.3.jar -viewer -client
 ```
 
 The `-sender`/`-viewer` pair says *who shares* and *who watches*; the
@@ -146,7 +146,7 @@ the host.
 ## Building from source
 
 ```bash
-mvn -B clean package      # -> target/voir-1.3.0.jar (shaded, runnable)
+mvn -B clean package      # -> target/voir-1.3.3.jar (shaded, runnable)
 mvn -B test               # run the test suite
 ```
 
@@ -168,6 +168,23 @@ src/main/java/pl/perigee/voir/
   viewer/              Swing viewer, decoding, input forwarding
   viewer/terminal/     read-only chafa frontend
 ```
+
+## Changelog
+
+### 1.3.3
+
+- The sender's connection loop interval is now adjustable (`SETSEND`), instead
+  of being a hardcoded 50 ms — the previous value capped the frame rate.
+- Graph rendering fixes (frame stroke width, proportional sizing).
+
+### 1.3.2
+
+- Reworked the GUI viewer status bar into two stacked bars: sender settings and
+  live performance metrics (FPS, updated tiles, traffic per frame / second /
+  tile, tile update time).
+- Added traffic counters (bytes per frame summed on the viewer side).
+- Added an on-canvas stats HUD (View → Stats): live metric text plus a line-graph
+  history drawn over the frame.
 
 ## Documentation
 
