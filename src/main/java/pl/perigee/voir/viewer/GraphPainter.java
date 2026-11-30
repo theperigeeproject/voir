@@ -10,13 +10,13 @@ import java.util.List;
  * Paints a minimal line graph into a rectangle.
  *
  * <p>Black fill, samples scaled to a 1.1x range and connected left-to-right,
- * framed with a 2px white border drawn inside the area. No axes, no labels —
+ * framed with a 1px white border drawn inside the area. No axes, no labels —
  * just the shape of the data.</p>
  */
 public final class GraphPainter {
 
     /** Thickness of the white frame, in pixels. */
-    private static final float FRAME_STROKE = 2f;
+    private static final float FRAME_STROKE = 1f;
 
     private GraphPainter() {
     }
