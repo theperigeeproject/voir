@@ -31,13 +31,13 @@ mvn clean package
 Starting up a server exposing it's desktop:
 
 ```bash
-java -jar target/voir-1.3.3.jar -sender -server -port 5069
+java -jar target/voir-1.3.4.jar -sender -server -port 5069
 ```
 
 On the client that watches and controls it:
 
 ```bash
-java -jar target/voir-1.3.3.jar -viewer -client
+java -jar target/voir-1.3.4.jar -viewer -client
 ```
 
 The `-sender`/`-viewer` pair says *who shares* and *who watches*; the
@@ -146,7 +146,7 @@ the host.
 ## Building from source
 
 ```bash
-mvn -B clean package      # -> target/voir-1.3.3.jar (shaded, runnable)
+mvn -B clean package      # -> target/voir-1.3.4.jar (shaded, runnable)
 mvn -B test               # run the test suite
 ```
 
@@ -170,6 +170,12 @@ src/main/java/pl/perigee/voir/
 ```
 
 ## Changelog
+
+### 1.3.4
+
+- Added an "indicate updated regions" debug overlay (View → Indicate updated
+  regions): the tiles changed in the latest frame flash red, so screen activity
+  is visible at a glance.
 
 ### 1.3.3
 
