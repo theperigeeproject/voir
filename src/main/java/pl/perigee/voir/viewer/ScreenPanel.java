@@ -46,9 +46,9 @@ public final class ScreenPanel extends JPanel {
     private static final Color STATS_VIOLET = new Color(190, 100, 255);
     private static final Color STATS_BROWN = new Color(180, 110, 50);
 
-    /** Stats graph HUD dimensions. */
-    private static final int GRAPH_WIDTH = 300;
-    private static final int GRAPH_HEIGHT = 75;
+    /** Stats graph HUD dimensions (as fractions of the panel). */
+    private static final double GRAPH_WIDTH_FRACTION = 0.25;
+    private static final double GRAPH_HEIGHT_FRACTION = 0.50;
     private static final int GRAPH_GAP = 4;
     private static final int GRAPH_MARGIN = 8;
 
@@ -258,19 +258,23 @@ public final class ScreenPanel extends JPanel {
             trafficPerTile.add(s.trafficPerTile);
         }
 
-        int x = getWidth() - GRAPH_MARGIN - GRAPH_WIDTH;
+        int graphW = (int) (getWidth() * GRAPH_WIDTH_FRACTION);
+        int totalH = (int) (getHeight() * GRAPH_HEIGHT_FRACTION);
+        int graphH = Math.max(1, (totalH - 5 * GRAPH_GAP) / 6);
+
+        int x = getWidth() - GRAPH_MARGIN - graphW;
         int y = GRAPH_MARGIN;
 
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_RED, updateMs);
-        y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_ORANGE, updatedTileCount);
-        y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_YELLOW, updatedTilesPerSec);
-        y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_TEAL, trafficPerUpdate);
-        y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_VIOLET, trafficPerSec);
-        y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_BROWN, trafficPerTile);
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_RED, updateMs);
+        y += graphH + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_ORANGE, updatedTileCount);
+        y += graphH + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_YELLOW, updatedTilesPerSec);
+        y += graphH + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_TEAL, trafficPerUpdate);
+        y += graphH + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_VIOLET, trafficPerSec);
+        y += graphH + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, graphW, graphH), STATS_BROWN, trafficPerTile);
     }
 }
