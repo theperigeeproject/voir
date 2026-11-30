@@ -1,5 +1,6 @@
 package pl.perigee.voir.viewer;
 
+import pl.perigee.voir.protocol.Command;
 import pl.perigee.voir.protocol.Message;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -40,8 +41,28 @@ public final class ViewerMemory {
     /** Total tile grid size of the most recently completed frame (set on {@code FRM}). */
     private final AtomicInteger lastFrameTotalTiles = new AtomicInteger(0);
 
+    /** Total tile data bytes in the most recently completed frame (set on {@code FRM}). */
+    private final AtomicLong lastFrameBytes = new AtomicLong(0);
+
+    /**
+     * Mirrored sender settings. The sender does not broadcast these (only
+     * {@code TILE}/{@code RES}/{@code DSP} arrive unsolicited), so the viewer
+     * records the last value it requested via the Settings menu. Defaults match
+     * the sender's own defaults.
+     */
+    private final AtomicReference<Command.Codec> codec = new AtomicReference<>(Command.Codec.JPG);
+    private final AtomicInteger workerThreads =
+            new AtomicInteger(Runtime.getRuntime().availableProcessors());
+    private final AtomicInteger compressionQuality = new AtomicInteger(70);
+    private final AtomicInteger harvestIntervalMs = new AtomicInteger(250);
+    private final AtomicInteger compressionIntervalMs = new AtomicInteger(150);
+    private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
+
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
+
+    /** Toggle: draw the rolling stats overlay directly on the canvas. */
+    private final AtomicBoolean showStats = new AtomicBoolean(false);
 
     /** The composed image painted by the UI. */
     private final AtomicReference<BufferedImage> composedImage = new AtomicReference<>();
@@ -110,8 +131,40 @@ public final class ViewerMemory {
         return lastFrameTotalTiles;
     }
 
+    public AtomicLong getLastFrameBytes() {
+        return lastFrameBytes;
+    }
+
+    public AtomicReference<Command.Codec> getCodec() {
+        return codec;
+    }
+
+    public AtomicInteger getWorkerThreads() {
+        return workerThreads;
+    }
+
+    public AtomicInteger getCompressionQuality() {
+        return compressionQuality;
+    }
+
+    public AtomicInteger getHarvestIntervalMs() {
+        return harvestIntervalMs;
+    }
+
+    public AtomicInteger getCompressionIntervalMs() {
+        return compressionIntervalMs;
+    }
+
+    public AtomicInteger getCursorIntervalMs() {
+        return cursorIntervalMs;
+    }
+
     public AtomicBoolean getIncrementalPaint() {
         return incrementalPaint;
+    }
+
+    public AtomicBoolean getShowStats() {
+        return showStats;
     }
 
     public AtomicReference<BufferedImage> getComposedImage() {

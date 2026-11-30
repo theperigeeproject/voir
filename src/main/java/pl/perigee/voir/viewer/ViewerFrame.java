@@ -28,7 +28,11 @@ public final class ViewerFrame extends JFrame {
 
         JPanel content = new JPanel(new BorderLayout());
         content.add(panel, BorderLayout.CENTER);
-        content.add(new StatusBar(), BorderLayout.SOUTH);
+
+        JPanel bars = new JPanel(new BorderLayout());
+        bars.add(new SettingsBar(), BorderLayout.NORTH);
+        bars.add(new StatusBar(), BorderLayout.SOUTH);
+        content.add(bars, BorderLayout.SOUTH);
 
         setJMenuBar(new MainMenuBar(connection));
         setContentPane(content);

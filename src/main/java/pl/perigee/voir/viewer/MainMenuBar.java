@@ -112,6 +112,12 @@ public final class MainMenuBar extends JMenuBar {
                 ViewerMemory.getInstance().getIncrementalPaint().set(incrementalItem.isSelected()));
         viewMenu.add(incrementalItem);
 
+        JCheckBoxMenuItem statsItem = new JCheckBoxMenuItem("Stats");
+        statsItem.setSelected(ViewerMemory.getInstance().getShowStats().get());
+        statsItem.addActionListener(e ->
+                ViewerMemory.getInstance().getShowStats().set(statsItem.isSelected()));
+        viewMenu.add(statsItem);
+
         return viewMenu;
     }
 

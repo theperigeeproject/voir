@@ -10,38 +10,37 @@ import javax.swing.Timer;
 import javax.swing.border.EtchedBorder;
 
 /**
- * A status bar (in the style of the classic Windows status bar) showing the
- * viewer's live stats: FPS, screen-update %, native resolution, scaled
- * resolution, cursor position, and tile size.
+ * Lower status bar: live performance metrics for the incoming stream.
  *
- * <p>Refreshes on a timer. FPS counts full transmission cycles — i.e. the rate
- * of {@code FRM} frame-boundary messages in {@link ViewerMemory} — and is
- * smoothed with a recency-weighted moving average over the last 5 samples. The
- * screen-update % is the fraction of the tile grid that changed in the last
- * completed cycle ({@code lastFrameTiles / lastFrameTotalTiles}), also
- * smoothed over the last 5 samples.</p>
+ * <p>Refreshes on a timer. FPS counts full transmission cycles — the rate of
+ * {@code FRM} frame-boundary messages — smoothed over the last 5 samples. The
+ * remaining metrics derive from the most recently completed frame: updated-tile
+ * count and its percentage of the grid, bytes per frame, bytes per second
+ * (frame bytes x fps), bytes per updated tile, and the per-tile update time.</p>
  */
 public final class StatusBar extends JPanel {
 
     private static final int REFRESH_INTERVAL_MS = 250;
     private static final int SAMPLE_COUNT = 5;
 
+    /** Byte threshold at which a size switches from integer bytes to kB. */
+    private static final double KB_THRESHOLD = 10_000.0;
+
     private final ViewerMemory memory = ViewerMemory.getInstance();
 
     private final JLabel fpsLabel = section();
     private final JLabel updateLabel = section();
-    private final JLabel nativeLabel = section();
-    private final JLabel scaledLabel = section();
-    private final JLabel cursorLabel = section();
-    private final JLabel tileLabel = section();
+    private final JLabel trafficFrameLabel = section();
+    private final JLabel trafficRateLabel = section();
+    private final JLabel trafficTileLabel = section();
+    private final JLabel tileTimeLabel = section();
 
     /** FPS tracking state. */
     private long lastFrameVersion = 0;
     private long lastTimestamp = System.nanoTime();
 
-    /** Recency-weighted moving averages for FPS and update %. */
+    /** Recency-weighted moving average for FPS. */
     private final WeightedAverage fpsAverage = new WeightedAverage(SAMPLE_COUNT);
-    private final WeightedAverage updateAverage = new WeightedAverage(SAMPLE_COUNT);
 
     public StatusBar() {
         setLayout(new BorderLayout());
@@ -52,10 +51,10 @@ public final class StatusBar extends JPanel {
         sections.setOpaque(false);
         sections.add(fpsLabel);
         sections.add(updateLabel);
-        sections.add(nativeLabel);
-        sections.add(scaledLabel);
-        sections.add(cursorLabel);
-        sections.add(tileLabel);
+        sections.add(trafficFrameLabel);
+        sections.add(trafficRateLabel);
+        sections.add(trafficTileLabel);
+        sections.add(tileTimeLabel);
         add(sections, BorderLayout.WEST);
 
         Timer timer = new Timer(REFRESH_INTERVAL_MS, e -> refresh());
@@ -70,40 +69,43 @@ public final class StatusBar extends JPanel {
         lastFrameVersion = version;
         lastTimestamp = now;
 
-        double updatePct = computeUpdatePercent();
-
         fpsAverage.add(fps);
-        updateAverage.add(updatePct);
+        double smoothFps = fpsAverage.value();
+        double frameMs = smoothFps > 0 ? 1000.0 / smoothFps : 0.0;
 
-        int nativeW = memory.getNativeWidth().get();
-        int nativeH = memory.getNativeHeight().get();
-        int scaledW = memory.getDisplayWidth().get();
-        int scaledH = memory.getDisplayHeight().get();
-        int cursorX = memory.getCursorX().get();
-        int cursorY = memory.getCursorY().get();
-        int tileSize = memory.getTileSize().get();
+        int updatedTiles = memory.getLastFrameTiles().get();
+        int totalTiles = memory.getLastFrameTotalTiles().get();
+        double updatePct = totalTiles > 0 ? 100.0 * updatedTiles / totalTiles : 0.0;
 
-        fpsLabel.setText(String.format("FPS: %.1f", fpsAverage.value()));
-        updateLabel.setText(String.format("Update: %.0f%%", updateAverage.value()));
-        nativeLabel.setText(String.format("Native: %dx%d", nativeW, nativeH));
-        scaledLabel.setText(String.format("Scaled: %dx%d", scaledW, scaledH));
-        cursorLabel.setText(String.format("Cursor: %d,%d", cursorX, cursorY));
-        tileLabel.setText(String.format("Tile: %dpx", tileSize));
+        long frameBytes = memory.getLastFrameBytes().get();
+        double bytesPerTile = updatedTiles > 0 ? (double) frameBytes / updatedTiles : 0.0;
+        double tileTimeMs = updatedTiles > 0 ? frameMs / updatedTiles : 0.0;
+
+        fpsLabel.setText(String.format("%.0fms (%.1ffps)", frameMs, smoothFps));
+        updateLabel.setText(String.format("%d (%.0f%%)", updatedTiles, updatePct));
+        trafficFrameLabel.setText("Frame: " + formatBytes(frameBytes));
+        trafficRateLabel.setText("Rate: " + formatRate(frameBytes * smoothFps));
+        trafficTileLabel.setText("Tile: " + formatBytes(bytesPerTile));
+        tileTimeLabel.setText(String.format("TileTime: %.1fms", tileTimeMs));
     }
 
     /**
-     * Fraction (0-100) of the tile grid that changed in the last completed
-     * transmission cycle. The denominator is captured at frame-boundary time
-     * (see {@link ViewerMemory#getLastFrameTotalTiles()}) so a tile-size change
-     * mid-stream can never make the ratio exceed 100%.
+     * Formats a byte count: integer bytes below {@link #KB_THRESHOLD}, otherwise
+     * kB with two decimals.
      */
-    private double computeUpdatePercent() {
-        int totalTiles = memory.getLastFrameTotalTiles().get();
-        if (totalTiles <= 0) {
-            return 0.0;
+    static String formatBytes(double bytes) {
+        if (bytes < KB_THRESHOLD) {
+            return (long) bytes + " B";
         }
-        int changedTiles = memory.getLastFrameTiles().get();
-        return 100.0 * changedTiles / totalTiles;
+        return String.format("%.2f kB", bytes / 1000.0);
+    }
+
+    /** Formats a byte rate (per second) the same way as {@link #formatBytes}. */
+    private static String formatRate(double bytesPerSec) {
+        if (bytesPerSec < KB_THRESHOLD) {
+            return (long) bytesPerSec + " B/s";
+        }
+        return String.format("%.2f kB/s", bytesPerSec / 1000.0);
     }
 
     private static JLabel section() {
