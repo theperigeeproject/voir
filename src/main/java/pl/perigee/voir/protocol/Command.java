@@ -50,6 +50,9 @@ public interface Command {
     /** Request a cursor tracking interval change: {@code SETCURSOR{ms}}. */
     record SetCursorInterval(int ms) implements Command {}
 
+    /** Request a sender connection (send) interval change: {@code SETSEND{ms}}. */
+    record SetSendInterval(int ms) implements Command {}
+
     /** Request a super-key mapping change: {@code SETSUPERKEY{WIN|MAC|AUTO}}. */
     record SetSuperKey(SuperKeyType type) implements Command {}
 

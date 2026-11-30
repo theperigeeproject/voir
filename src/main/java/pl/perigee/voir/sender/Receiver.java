@@ -89,6 +89,9 @@ public final class Receiver {
         if (s.startsWith(Protocol.SETCURSOR)) {
             return parseSetCursor(s);
         }
+        if (s.startsWith(Protocol.SETSEND)) {
+            return parseSetSend(s);
+        }
         if (s.startsWith(Protocol.SETSUPERKEY)) {
             return parseSetSuperKey(s);
         }
@@ -196,6 +199,15 @@ public final class Receiver {
         // "SETCURSOR{ms}"
         try {
             return new Command.SetCursorInterval(Integer.parseInt(s.substring(Protocol.SETCURSOR.length())));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Command.SetSendInterval parseSetSend(String s) {
+        // "SETSEND{ms}"
+        try {
+            return new Command.SetSendInterval(Integer.parseInt(s.substring(Protocol.SETSEND.length())));
         } catch (NumberFormatException e) {
             return null;
         }

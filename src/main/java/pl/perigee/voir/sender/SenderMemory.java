@@ -63,6 +63,9 @@ public final class SenderMemory {
     /** Cursor tracking loop interval in milliseconds. */
     private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
 
+    /** Sender-connection (read + frame send) loop interval in milliseconds. */
+    private final AtomicInteger sendIntervalMs = new AtomicInteger(50);
+
     /** Super-key mapping applied when executing keyboard input. */
     private final AtomicReference<SuperKeyType> superKeyType = new AtomicReference<>(SuperKeyType.AUTO);
 
@@ -166,6 +169,10 @@ public final class SenderMemory {
 
     public AtomicInteger getCursorIntervalMs() {
         return cursorIntervalMs;
+    }
+
+    public AtomicInteger getSendIntervalMs() {
+        return sendIntervalMs;
     }
 
     public AtomicReference<SuperKeyType> getSuperKeyType() {

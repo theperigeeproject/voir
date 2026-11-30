@@ -71,6 +71,8 @@ public final class SenderConnection extends SenderLoopRunner {
 
     @Override
     protected void tick() {
+        sleepMs.set(memory.getSendIntervalMs().get());
+
         Transport transport = transportSource.current();
         boolean connected = transport != null && !transport.isClosed();
         memory.getClientConnected().set(connected);
@@ -186,6 +188,8 @@ public final class SenderConnection extends SenderLoopRunner {
             memory.getCompressionIntervalMs().set(clampInterval(c.ms()));
         } else if (command instanceof Command.SetCursorInterval cu) {
             memory.getCursorIntervalMs().set(clampInterval(cu.ms()));
+        } else if (command instanceof Command.SetSendInterval sd) {
+            memory.getSendIntervalMs().set(clampInterval(sd.ms()));
         } else if (command instanceof Command.SetCodec c) {
             memory.getCodecType().set(switch (c.codec()) {
                 case JPG -> Protocol.TYPE_JPG;

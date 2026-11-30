@@ -130,6 +130,11 @@ public final class Transmitter {
         send(Protocol.SETCURSOR + ms);
     }
 
+    /** Sends {@code SETSEND{ms}} — request a sender connection (send) interval change. */
+    public void sendSetSendInterval(int ms) throws IOException {
+        send(Protocol.SETSEND + ms);
+    }
+
     /** Sends {@code SETSUPERKEY{WIN|MAC|AUTO}} — request a super-key mapping change. */
     public void sendSetSuperKey(SuperKeyType type) throws IOException {
         send(Protocol.SETSUPERKEY + type.name());

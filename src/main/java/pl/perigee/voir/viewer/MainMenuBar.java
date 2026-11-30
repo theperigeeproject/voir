@@ -179,9 +179,12 @@ public final class MainMenuBar extends JMenuBar {
         compressItem.addActionListener(e -> promptAndSetCompressInterval(connection));
         JMenuItem cursorItem = new JMenuItem("Cursor interval...");
         cursorItem.addActionListener(e -> promptAndSetCursorInterval(connection));
+        JMenuItem sendItem = new JMenuItem("Send interval...");
+        sendItem.addActionListener(e -> promptAndSetSendInterval(connection));
         intervalsMenu.add(harvestItem);
         intervalsMenu.add(compressItem);
         intervalsMenu.add(cursorItem);
+        intervalsMenu.add(sendItem);
         settingsMenu.add(intervalsMenu);
 
         return settingsMenu;
@@ -235,6 +238,13 @@ public final class MainMenuBar extends JMenuBar {
         Integer v = promptForInt("Cursor interval (ms, 1-10000):", "Cursor interval", "50");
         if (v != null) {
             connection.sendSetCursorInterval(v);
+        }
+    }
+
+    private void promptAndSetSendInterval(ViewerConnection connection) {
+        Integer v = promptForInt("Send interval (ms, 1-10000):", "Send interval", "50");
+        if (v != null) {
+            connection.sendSetSendInterval(v);
         }
     }
 

@@ -390,6 +390,18 @@ public class ViewerConnection extends LoopRunner {
         }
     }
 
+    /** Sends a {@code SETSEND{ms}} command (request sender send interval change). */
+    public void sendSetSendInterval(int ms) {
+        if (sender == null) {
+            return;
+        }
+        try {
+            sender.sendSetSendInterval(ms);
+        } catch (IOException e) {
+            closeTransport();
+        }
+    }
+
     /** Sends a {@code SETSUPERKEY{WIN|MAC|AUTO}} command (request super-key mapping change). */
     public void sendSetSuperKey(SuperKeyType type) {
         if (sender == null) {
