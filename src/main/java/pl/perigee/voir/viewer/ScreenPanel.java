@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -36,6 +37,14 @@ public final class ScreenPanel extends JPanel {
 
     /** Colour of the stats overlay text. */
     private static final Color STATS_COLOR = new Color(0, 255, 0);
+
+    /** Per-metric stat colours (shared by the captions and their graphs). */
+    private static final Color STATS_RED = new Color(255, 70, 70);
+    private static final Color STATS_ORANGE = new Color(255, 150, 0);
+    private static final Color STATS_YELLOW = new Color(255, 255, 0);
+    private static final Color STATS_TEAL = new Color(0, 200, 200);
+    private static final Color STATS_VIOLET = new Color(190, 100, 255);
+    private static final Color STATS_BROWN = new Color(180, 110, 50);
 
     /** Stats graph HUD dimensions. */
     private static final int GRAPH_WIDTH = 300;
@@ -172,26 +181,58 @@ public final class ScreenPanel extends JPanel {
     /** Draws the current result (averages) as text, one field per line (top-left). */
     private void drawStatsText(Graphics2D g2) {
         UpdateStats r = statsHistory.getResult();
-        g2.setColor(STATS_COLOR);
         g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        FontMetrics fm = g2.getFontMetrics();
+        int lineHeight = fm.getHeight();
 
-        int x = TEXT_MARGIN;
-        int lineHeight = g2.getFontMetrics().getHeight();
-        int y = TEXT_MARGIN + lineHeight;
         String[] lines = {
-                "updateMs         " + r.updateMs,
-                "updateFps        " + r.updateFps,
+                "updateMs " + r.updateMs + "ms",
+                "updateFps " + String.format("%.2f", r.updateFps) + " f/s",
                 "updatedTileCount " + r.updatedTileCount,
                 "updatedTilesPerSec " + r.updatedTilesPerSec,
-                "maxTiles         " + r.maxTiles,
-                "trafficPerUpdate " + r.trafficPerUpdate,
-                "trafficPerSec    " + r.trafficPerSec,
-                "trafficPerTile   " + r.trafficPerTile,
+                "maxTiles " + r.maxTiles,
+                "trafficPerUpdate " + formatTraffic(r.trafficPerUpdate, false),
+                "trafficPerSec " + formatTraffic(r.trafficPerSec, true),
+                "trafficPerTile " + formatTraffic(r.trafficPerTile, false),
         };
+        Color[] colors = {
+                STATS_RED, STATS_RED, STATS_ORANGE, STATS_YELLOW,
+                STATS_COLOR, STATS_TEAL, STATS_VIOLET, STATS_BROWN,
+        };
+
+        // One black panel sized to the widest caption, so the values never sit
+        // on a bright frame background.
+        int pad = 4;
+        int maxW = 0;
         for (String line : lines) {
-            g2.drawString(line, x, y);
+            maxW = Math.max(maxW, fm.stringWidth(line));
+        }
+        g2.setColor(Color.BLACK);
+        g2.fillRect(TEXT_MARGIN, TEXT_MARGIN, maxW + 2 * pad, lines.length * lineHeight + 2 * pad);
+
+        int x = TEXT_MARGIN + pad;
+        int y = TEXT_MARGIN + pad + fm.getAscent();
+        for (int i = 0; i < lines.length; i++) {
+            g2.setColor(colors[i]);
+            g2.drawString(lines[i], x, y);
             y += lineHeight;
         }
+    }
+
+    /**
+     * Formats a byte count for the stats captions: integer bytes below 10 KB,
+     * {@code #0.00 kB} below 10 MB, {@code #0.00 MB} beyond. The {@code perSecond}
+     * variant appends {@code /s} to the unit.
+     */
+    static String formatTraffic(float bytes, boolean perSecond) {
+        String unit = perSecond ? "/s" : "";
+        if (bytes < 10_000f) {
+            return (long) bytes + " B" + unit;
+        }
+        if (bytes < 10_000_000f) {
+            return String.format("%.2f kB%s", bytes / 1000.0, unit);
+        }
+        return String.format("%.2f MB%s", bytes / 1_000_000.0, unit);
     }
 
     /** Draws the rolling stats history as six stacked line graphs (top-right). */
@@ -220,16 +261,16 @@ public final class ScreenPanel extends JPanel {
         int x = getWidth() - GRAPH_MARGIN - GRAPH_WIDTH;
         int y = GRAPH_MARGIN;
 
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updateMs);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_RED, updateMs);
         y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updatedTileCount);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_ORANGE, updatedTileCount);
         y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updatedTilesPerSec);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_YELLOW, updatedTilesPerSec);
         y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerUpdate);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_TEAL, trafficPerUpdate);
         y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerSec);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_VIOLET, trafficPerSec);
         y += GRAPH_HEIGHT + GRAPH_GAP;
-        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerTile);
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_BROWN, trafficPerTile);
     }
 }
