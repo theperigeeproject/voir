@@ -57,6 +57,7 @@ public final class ViewerMemory {
     private final AtomicInteger harvestIntervalMs = new AtomicInteger(250);
     private final AtomicInteger compressionIntervalMs = new AtomicInteger(150);
     private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
+    private final AtomicInteger sendIntervalMs = new AtomicInteger(50);
 
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);
@@ -157,6 +158,10 @@ public final class ViewerMemory {
 
     public AtomicInteger getCursorIntervalMs() {
         return cursorIntervalMs;
+    }
+
+    public AtomicInteger getSendIntervalMs() {
+        return sendIntervalMs;
     }
 
     public AtomicBoolean getIncrementalPaint() {

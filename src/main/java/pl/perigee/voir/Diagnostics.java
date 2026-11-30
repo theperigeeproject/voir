@@ -33,7 +33,8 @@ public final class Diagnostics {
                 .append(" scale=").append(m.getCompressionScaleDown().get()).append("%\n");
         sb.append("intervals harvest=").append(m.getHarvestIntervalMs().get())
                 .append("ms compress=").append(m.getCompressionIntervalMs().get())
-                .append("ms cursor=").append(m.getCursorIntervalMs().get()).append("ms\n");
+                .append("ms cursor=").append(m.getCursorIntervalMs().get())
+                .append("ms send=").append(m.getSendIntervalMs().get()).append("ms\n");
         sb.append("superkey=").append(m.getSuperKeyType().get())
                 .append(" autoSend=").append(m.getAutoSend().get())
                 .append(" clientConnected=").append(m.getClientConnected().get())

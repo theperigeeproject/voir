@@ -404,6 +404,7 @@ public class ViewerConnection extends LoopRunner {
 
     /** Sends a {@code SETSEND{ms}} command (request sender send interval change). */
     public void sendSetSendInterval(int ms) {
+        memory.getSendIntervalMs().set(ms);
         if (sender == null) {
             return;
         }

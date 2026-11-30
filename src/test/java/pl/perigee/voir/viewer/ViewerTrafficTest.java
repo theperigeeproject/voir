@@ -63,6 +63,7 @@ class ViewerTrafficTest {
         vm.getHarvestIntervalMs().set(250);
         vm.getCompressionIntervalMs().set(150);
         vm.getCursorIntervalMs().set(50);
+        vm.getSendIntervalMs().set(50);
     }
 
     @AfterEach
@@ -110,6 +111,7 @@ class ViewerTrafficTest {
         viewer.sendSetHarvestInterval(333);
         viewer.sendSetCompressInterval(222);
         viewer.sendSetCursorInterval(11);
+        viewer.sendSetSendInterval(33);
 
         assertEquals(Command.Codec.PNG, vm.getCodec().get());
         assertEquals(3, vm.getWorkerThreads().get());
@@ -117,6 +119,7 @@ class ViewerTrafficTest {
         assertEquals(333, vm.getHarvestIntervalMs().get());
         assertEquals(222, vm.getCompressionIntervalMs().get());
         assertEquals(11, vm.getCursorIntervalMs().get());
+        assertEquals(33, vm.getSendIntervalMs().get());
     }
 
     /** Starts each runner on its own daemon thread, tracking it for teardown. */

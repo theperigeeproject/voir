@@ -30,6 +30,7 @@ public final class SettingsBar extends JPanel {
     private final JLabel harvestLabel = section();
     private final JLabel compressLabel = section();
     private final JLabel cursorLabel = section();
+    private final JLabel sendLabel = section();
     private final JLabel cursorPosLabel = section();
     private final JLabel nativeLabel = section();
     private final JLabel scaledLabel = section();
@@ -50,6 +51,7 @@ public final class SettingsBar extends JPanel {
         sections.add(harvestLabel);
         sections.add(compressLabel);
         sections.add(cursorLabel);
+        sections.add(sendLabel);
         sections.add(cursorPosLabel);
         sections.add(nativeLabel);
         sections.add(scaledLabel);
@@ -70,9 +72,11 @@ public final class SettingsBar extends JPanel {
         int harvest = memory.getHarvestIntervalMs().get();
         int compress = memory.getCompressionIntervalMs().get();
         int cursor = memory.getCursorIntervalMs().get();
+        int send = memory.getSendIntervalMs().get();
         harvestLabel.setText(String.format("Harvest: %dms (%.1ffps)", harvest, fps(harvest)));
         compressLabel.setText(String.format("Compress: %dms (%.1ffps)", compress, fps(compress)));
         cursorLabel.setText(String.format("Cursor: %dms (%.1ffps)", cursor, fps(cursor)));
+        sendLabel.setText(String.format("Send: %dms (%.1ffps)", send, fps(send)));
 
         cursorPosLabel.setText(String.format("Cur: %d,%d",
                 memory.getCursorX().get(), memory.getCursorY().get()));

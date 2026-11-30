@@ -64,6 +64,7 @@ class RoleTransportEndToEndTest {
         sm.getHarvestIntervalMs().set(250);
         sm.getCompressionIntervalMs().set(150);
         sm.getCursorIntervalMs().set(50);
+        sm.getSendIntervalMs().set(50);
         sm.getSuperKeyType().set(SuperKeyType.AUTO);
         sm.getAutoSend().set(false);
         sm.getTransmitter().set(null);
@@ -266,22 +267,26 @@ class RoleTransportEndToEndTest {
         viewer.sendSetHarvestInterval(333);
         viewer.sendSetCompressInterval(222);
         viewer.sendSetCursorInterval(11);
+        viewer.sendSetSendInterval(77);
 
         TestSupport.awaitTrue("quality applied", () -> sm.getCompressionQuality().get() == 42, 5000);
         TestSupport.awaitTrue("harvest applied", () -> sm.getHarvestIntervalMs().get() == 333, 5000);
         TestSupport.awaitTrue("compression applied", () -> sm.getCompressionIntervalMs().get() == 222, 5000);
         TestSupport.awaitTrue("cursor applied", () -> sm.getCursorIntervalMs().get() == 11, 5000);
+        TestSupport.awaitTrue("send applied", () -> sm.getSendIntervalMs().get() == 77, 5000);
 
         // Out-of-range values are clamped.
         viewer.sendSetQuality(999);
         viewer.sendSetHarvestInterval(0);
         viewer.sendSetCompressInterval(999999);
         viewer.sendSetCursorInterval(-5);
+        viewer.sendSetSendInterval(-5);
 
         TestSupport.awaitTrue("quality clamped", () -> sm.getCompressionQuality().get() == 100, 5000);
         TestSupport.awaitTrue("harvest clamped", () -> sm.getHarvestIntervalMs().get() == 1, 5000);
         TestSupport.awaitTrue("compression clamped", () -> sm.getCompressionIntervalMs().get() == 10000, 5000);
         TestSupport.awaitTrue("cursor clamped", () -> sm.getCursorIntervalMs().get() == 1, 5000);
+        TestSupport.awaitTrue("send clamped", () -> sm.getSendIntervalMs().get() == 1, 5000);
     }
 
     @Test
