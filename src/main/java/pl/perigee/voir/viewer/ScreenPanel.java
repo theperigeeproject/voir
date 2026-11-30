@@ -3,12 +3,14 @@ package pl.perigee.voir.viewer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -33,6 +35,12 @@ public final class ScreenPanel extends JPanel {
 
     /** Colour of the stats overlay text. */
     private static final Color STATS_COLOR = new Color(0, 255, 0);
+
+    /** Stats graph HUD dimensions. */
+    private static final int GRAPH_WIDTH = 300;
+    private static final int GRAPH_HEIGHT = 75;
+    private static final int GRAPH_GAP = 4;
+    private static final int GRAPH_MARGIN = 8;
 
     private final ViewerMemory memory = ViewerMemory.getInstance();
 
@@ -129,7 +137,6 @@ public final class ScreenPanel extends JPanel {
         long version = memory.getFrameVersion().get();
         double seconds = (now - lastStatsTimestamp) / 1_000_000_000.0;
         double fps = seconds > 0 ? (version - lastFrameVersion) / seconds : 0.0;
-        long frames = version - lastFrameVersion;
         lastFrameVersion = version;
         lastStatsTimestamp = now;
 
@@ -139,9 +146,9 @@ public final class ScreenPanel extends JPanel {
         UpdateStats s = new UpdateStats();
         s.updateMs = fps > 0 ? (int) Math.round(1000.0 / fps) : 0;
         s.updateFps = (float) fps;
-        s.updateFrameCount = (int) frames;
-        s.updateTilesPerSec = (int) Math.round(updatedTiles * fps);
-        s.updateMaxTiles = updatedTiles;
+        s.updatedTileCount = updatedTiles;
+        s.updatedTilesPerSec = (int) Math.round(updatedTiles * fps);
+        s.maxTiles = updatedTiles;
         s.trafficPerUpdate = frameBytes;
         s.trafficPerSec = (float) (frameBytes * fps);
         s.trafficPerTile = updatedTiles > 0 ? (float) frameBytes / updatedTiles : 0f;
@@ -149,31 +156,45 @@ public final class ScreenPanel extends JPanel {
         statsHistory.update(s);
     }
 
-    /** Draws the rolling stats overlay (one field per line) when enabled. */
+    /** Draws the rolling stats history as a HUD of line graphs (top-right). */
     private void drawStats(Graphics2D g2) {
         if (!memory.getShowStats().get()) {
             return;
         }
-        UpdateStats r = statsHistory.getResult();
-        g2.setColor(STATS_COLOR);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        List<UpdateStats> samples = statsHistory.getSamples();
+        int n = samples.size();
 
-        int x = 8;
-        int lineHeight = g2.getFontMetrics().getHeight();
-        int y = 8 + lineHeight;
-        String[] lines = {
-                "updateMs        " + r.updateMs,
-                "updateFps       " + r.updateFps,
-                "updateFrameCount" + r.updateFrameCount,
-                "updateTilesPerSec " + r.updateTilesPerSec,
-                "updateMaxTiles   " + r.updateMaxTiles,
-                "trafficPerUpdate " + r.trafficPerUpdate,
-                "trafficPerSec   " + r.trafficPerSec,
-                "trafficPerTile  " + r.trafficPerTile,
-        };
-        for (String line : lines) {
-            g2.drawString(line, x, y);
-            y += lineHeight;
+        List<Float> updateMs = new ArrayList<>(n);
+        List<Float> updatedTileCount = new ArrayList<>(n);
+        List<Float> updatedTilesPerSec = new ArrayList<>(n);
+        List<Float> trafficPerUpdate = new ArrayList<>(n);
+        List<Float> trafficPerSec = new ArrayList<>(n);
+        List<Float> trafficPerTile = new ArrayList<>(n);
+
+        // Iterate oldest -> newest so time flows left to right.
+        for (int i = n - 1; i >= 0; i--) {
+            UpdateStats s = samples.get(i);
+            updateMs.add((float) s.updateMs);
+            updatedTileCount.add((float) s.updatedTileCount);
+            updatedTilesPerSec.add((float) s.updatedTilesPerSec);
+            trafficPerUpdate.add(s.trafficPerUpdate);
+            trafficPerSec.add(s.trafficPerSec);
+            trafficPerTile.add(s.trafficPerTile);
         }
+
+        int x = getWidth() - GRAPH_MARGIN - GRAPH_WIDTH;
+        int y = GRAPH_MARGIN;
+
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updateMs);
+        y += GRAPH_HEIGHT + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updatedTileCount);
+        y += GRAPH_HEIGHT + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, updatedTilesPerSec);
+        y += GRAPH_HEIGHT + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerUpdate);
+        y += GRAPH_HEIGHT + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerSec);
+        y += GRAPH_HEIGHT + GRAPH_GAP;
+        GraphPainter.paint(g2, new Rectangle(x, y, GRAPH_WIDTH, GRAPH_HEIGHT), STATS_COLOR, trafficPerTile);
     }
 }

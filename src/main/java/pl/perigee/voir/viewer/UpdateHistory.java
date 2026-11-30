@@ -40,6 +40,15 @@ public final class UpdateHistory {
     }
 
     /**
+     * The raw sample buffer, newest first ({@code index 0} is the most recent).
+     * Exposed so a renderer can plot the history. Not a copy and not
+     * thread-safe — same contract as the rest of this class.
+     */
+    public List<UpdateStats> getSamples() {
+        return list;
+    }
+
+    /**
      * Rotates a sample into the window.
      *
      * <p>Evicts the oldest sample's contribution from the running total, folds
@@ -72,9 +81,9 @@ public final class UpdateHistory {
     private static void subtract(UpdateStats target, UpdateStats source) {
         target.updateMs -= source.updateMs;
         target.updateFps -= source.updateFps;
-        target.updateFrameCount -= source.updateFrameCount;
-        target.updateTilesPerSec -= source.updateTilesPerSec;
-        target.updateMaxTiles -= source.updateMaxTiles;
+        target.updatedTileCount -= source.updatedTileCount;
+        target.updatedTilesPerSec -= source.updatedTilesPerSec;
+        target.maxTiles -= source.maxTiles;
         target.trafficPerUpdate -= source.trafficPerUpdate;
         target.trafficPerSec -= source.trafficPerSec;
         target.trafficPerTile -= source.trafficPerTile;
@@ -84,9 +93,9 @@ public final class UpdateHistory {
     private static void assign(UpdateStats target, UpdateStats source) {
         target.updateMs = source.updateMs;
         target.updateFps = source.updateFps;
-        target.updateFrameCount = source.updateFrameCount;
-        target.updateTilesPerSec = source.updateTilesPerSec;
-        target.updateMaxTiles = source.updateMaxTiles;
+        target.updatedTileCount = source.updatedTileCount;
+        target.updatedTilesPerSec = source.updatedTilesPerSec;
+        target.maxTiles = source.maxTiles;
         target.trafficPerUpdate = source.trafficPerUpdate;
         target.trafficPerSec = source.trafficPerSec;
         target.trafficPerTile = source.trafficPerTile;
@@ -96,9 +105,9 @@ public final class UpdateHistory {
     private static void add(UpdateStats target, UpdateStats source) {
         target.updateMs += source.updateMs;
         target.updateFps += source.updateFps;
-        target.updateFrameCount += source.updateFrameCount;
-        target.updateTilesPerSec += source.updateTilesPerSec;
-        target.updateMaxTiles += source.updateMaxTiles;
+        target.updatedTileCount += source.updatedTileCount;
+        target.updatedTilesPerSec += source.updatedTilesPerSec;
+        target.maxTiles += source.maxTiles;
         target.trafficPerUpdate += source.trafficPerUpdate;
         target.trafficPerSec += source.trafficPerSec;
         target.trafficPerTile += source.trafficPerTile;
@@ -108,9 +117,9 @@ public final class UpdateHistory {
     private static void divide(UpdateStats target, UpdateStats source, int divisor) {
         target.updateMs = source.updateMs / divisor;
         target.updateFps = source.updateFps / divisor;
-        target.updateFrameCount = source.updateFrameCount / divisor;
-        target.updateTilesPerSec = source.updateTilesPerSec / divisor;
-        target.updateMaxTiles = source.updateMaxTiles / divisor;
+        target.updatedTileCount = source.updatedTileCount / divisor;
+        target.updatedTilesPerSec = source.updatedTilesPerSec / divisor;
+        target.maxTiles = source.maxTiles / divisor;
         target.trafficPerUpdate = source.trafficPerUpdate / divisor;
         target.trafficPerSec = source.trafficPerSec / divisor;
         target.trafficPerTile = source.trafficPerTile / divisor;

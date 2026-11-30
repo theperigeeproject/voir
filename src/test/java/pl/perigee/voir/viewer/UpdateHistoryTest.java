@@ -19,18 +19,18 @@ class UpdateHistoryTest {
 
         UpdateStats s1 = new UpdateStats();
         s1.updateFps = 10;
-        s1.updateTilesPerSec = 100;
+        s1.updatedTilesPerSec = 100;
         history.update(s1);
 
         UpdateStats s2 = new UpdateStats();
         s2.updateFps = 20;
-        s2.updateTilesPerSec = 200;
+        s2.updatedTilesPerSec = 200;
         history.update(s2);
 
         // Two samples in a window of four (the other two slots are still zero):
         // (10 + 20) / 4 = 7.5 and (100 + 200) / 4 = 75.
         assertEquals(7.5f, history.getResult().updateFps, 1e-6);
-        assertEquals(75, history.getResult().updateTilesPerSec);
+        assertEquals(75, history.getResult().updatedTilesPerSec);
     }
 
     @Test
