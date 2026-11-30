@@ -3,6 +3,7 @@ package pl.perigee.voir.viewer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
@@ -41,6 +42,9 @@ public final class ScreenPanel extends JPanel {
     private static final int GRAPH_HEIGHT = 75;
     private static final int GRAPH_GAP = 4;
     private static final int GRAPH_MARGIN = 8;
+
+    /** Text overlay position (top-left) and line spacing. */
+    private static final int TEXT_MARGIN = 8;
 
     private final ViewerMemory memory = ViewerMemory.getInstance();
 
@@ -161,6 +165,37 @@ public final class ScreenPanel extends JPanel {
         if (!memory.getShowStats().get()) {
             return;
         }
+        drawStatsText(g2);
+        drawStatsGraphs(g2);
+    }
+
+    /** Draws the current result (averages) as text, one field per line (top-left). */
+    private void drawStatsText(Graphics2D g2) {
+        UpdateStats r = statsHistory.getResult();
+        g2.setColor(STATS_COLOR);
+        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+
+        int x = TEXT_MARGIN;
+        int lineHeight = g2.getFontMetrics().getHeight();
+        int y = TEXT_MARGIN + lineHeight;
+        String[] lines = {
+                "updateMs         " + r.updateMs,
+                "updateFps        " + r.updateFps,
+                "updatedTileCount " + r.updatedTileCount,
+                "updatedTilesPerSec " + r.updatedTilesPerSec,
+                "maxTiles         " + r.maxTiles,
+                "trafficPerUpdate " + r.trafficPerUpdate,
+                "trafficPerSec    " + r.trafficPerSec,
+                "trafficPerTile   " + r.trafficPerTile,
+        };
+        for (String line : lines) {
+            g2.drawString(line, x, y);
+            y += lineHeight;
+        }
+    }
+
+    /** Draws the rolling stats history as six stacked line graphs (top-right). */
+    private void drawStatsGraphs(Graphics2D g2) {
         List<UpdateStats> samples = statsHistory.getSamples();
         int n = samples.size();
 
