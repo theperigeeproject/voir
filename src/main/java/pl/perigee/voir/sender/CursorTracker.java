@@ -1,5 +1,6 @@
 package pl.perigee.voir.sender;
 
+import pl.perigee.voir.protocol.Protocol;
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
@@ -20,7 +21,7 @@ public final class CursorTracker extends SenderLoopRunner {
     private int lastSentCursorY = -1;
 
     public CursorTracker() {
-        super("cursor-tracker", 50);
+        super("cursor-tracker", Protocol.DEFAULT_CURSOR_INTERVAL_MS);
     }
 
     @Override

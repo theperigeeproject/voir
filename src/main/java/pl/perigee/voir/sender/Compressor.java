@@ -93,7 +93,7 @@ public final class Compressor extends SenderLoopRunner {
     }
 
     public Compressor(int threads) {
-        super("compressor", 150);
+        super("compressor", Protocol.DEFAULT_COMPRESSION_INTERVAL_MS);
         memory.getWorkerThreads().set(Math.max(1, threads));
         this.pool = newPool(threads);
         this.racePool = newRacePool();

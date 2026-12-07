@@ -63,7 +63,7 @@ public final class SenderConnection extends SenderLoopRunner {
 
     public SenderConnection(TransportSource transportSource, InputExecutor input,
                             boolean forceReadOnly) {
-        super("sender-connection", 50);
+        super("sender-connection", Protocol.DEFAULT_SEND_INTERVAL_MS);
         this.transportSource = transportSource;
         this.input = input;
         this.forceReadOnly = forceReadOnly;

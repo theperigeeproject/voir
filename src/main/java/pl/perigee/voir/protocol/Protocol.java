@@ -69,4 +69,13 @@ public final class Protocol {
     public static final String PNG = "PNG";
     public static final String MIXED_SIZE = "MIXED_SIZE";
     public static final String MIXED_TIME = "MIXED_TIME";
+
+    // Default sender loop intervals in milliseconds, aiming at about 30 fps.
+    // The viewer needs them too: it shows the settings but cannot query them.
+    // Compression and sending only act on a new frame, so short intervals there
+    // cut latency at little cost; the harvest interval sets the pace.
+    public static final int DEFAULT_HARVEST_INTERVAL_MS = 20;
+    public static final int DEFAULT_COMPRESSION_INTERVAL_MS = 10;
+    public static final int DEFAULT_CURSOR_INTERVAL_MS = 20;
+    public static final int DEFAULT_SEND_INTERVAL_MS = 10;
 }

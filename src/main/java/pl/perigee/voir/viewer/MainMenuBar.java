@@ -233,28 +233,32 @@ public final class MainMenuBar extends JMenuBar {
     }
 
     private void promptAndSetHarvestInterval(ViewerConnection connection) {
-        Integer v = promptForInt("Harvest interval (ms, 1-10000):", "Harvest interval", "250");
+        Integer v = promptForInt("Harvest interval (ms, 1-10000):", "Harvest interval",
+                String.valueOf(ViewerMemory.getInstance().getHarvestIntervalMs().get()));
         if (v != null) {
             connection.sendSetHarvestInterval(v);
         }
     }
 
     private void promptAndSetCompressInterval(ViewerConnection connection) {
-        Integer v = promptForInt("Compression interval (ms, 1-10000):", "Compression interval", "150");
+        Integer v = promptForInt("Compression interval (ms, 1-10000):", "Compression interval",
+                String.valueOf(ViewerMemory.getInstance().getCompressionIntervalMs().get()));
         if (v != null) {
             connection.sendSetCompressInterval(v);
         }
     }
 
     private void promptAndSetCursorInterval(ViewerConnection connection) {
-        Integer v = promptForInt("Cursor interval (ms, 1-10000):", "Cursor interval", "50");
+        Integer v = promptForInt("Cursor interval (ms, 1-10000):", "Cursor interval",
+                String.valueOf(ViewerMemory.getInstance().getCursorIntervalMs().get()));
         if (v != null) {
             connection.sendSetCursorInterval(v);
         }
     }
 
     private void promptAndSetSendInterval(ViewerConnection connection) {
-        Integer v = promptForInt("Send interval (ms, 1-10000):", "Send interval", "50");
+        Integer v = promptForInt("Send interval (ms, 1-10000):", "Send interval",
+                String.valueOf(ViewerMemory.getInstance().getSendIntervalMs().get()));
         if (v != null) {
             connection.sendSetSendInterval(v);
         }

@@ -1,5 +1,6 @@
 package pl.perigee.voir.sender;
 
+import pl.perigee.voir.protocol.Protocol;
 import java.awt.AWTException;
 import java.awt.Rectangle;
 import java.awt.Robot;
@@ -15,7 +16,7 @@ public final class ScreenHarvester extends SenderLoopRunner {
     private final Rectangle screen;
 
     public ScreenHarvester() {
-        super("screen-harvester", 250);
+        super("screen-harvester", Protocol.DEFAULT_HARVEST_INTERVAL_MS);
         try {
             this.robot = new Robot();
         } catch (AWTException e) {

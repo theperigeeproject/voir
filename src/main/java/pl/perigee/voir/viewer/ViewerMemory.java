@@ -2,6 +2,7 @@ package pl.perigee.voir.viewer;
 
 import pl.perigee.voir.protocol.Command;
 import pl.perigee.voir.protocol.Message;
+import pl.perigee.voir.protocol.Protocol;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -56,10 +57,10 @@ public final class ViewerMemory {
     private final AtomicInteger workerThreads =
             new AtomicInteger(Runtime.getRuntime().availableProcessors());
     private final AtomicInteger compressionQuality = new AtomicInteger(70);
-    private final AtomicInteger harvestIntervalMs = new AtomicInteger(250);
-    private final AtomicInteger compressionIntervalMs = new AtomicInteger(150);
-    private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
-    private final AtomicInteger sendIntervalMs = new AtomicInteger(50);
+    private final AtomicInteger harvestIntervalMs = new AtomicInteger(Protocol.DEFAULT_HARVEST_INTERVAL_MS);
+    private final AtomicInteger compressionIntervalMs = new AtomicInteger(Protocol.DEFAULT_COMPRESSION_INTERVAL_MS);
+    private final AtomicInteger cursorIntervalMs = new AtomicInteger(Protocol.DEFAULT_CURSOR_INTERVAL_MS);
+    private final AtomicInteger sendIntervalMs = new AtomicInteger(Protocol.DEFAULT_SEND_INTERVAL_MS);
 
     /** Display mode: true = paint tiles as they arrive, false = wait for a full frame. */
     private final AtomicBoolean incrementalPaint = new AtomicBoolean(false);

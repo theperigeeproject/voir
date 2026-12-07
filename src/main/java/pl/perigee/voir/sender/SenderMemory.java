@@ -1,5 +1,6 @@
 package pl.perigee.voir.sender;
 
+import pl.perigee.voir.protocol.Protocol;
 import pl.perigee.voir.protocol.SuperKeyType;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -55,16 +56,16 @@ public final class SenderMemory {
     private final AtomicInteger compressionScaleDown = new AtomicInteger(100);
 
     /** Harvest (screen capture) loop interval in milliseconds. */
-    private final AtomicInteger harvestIntervalMs = new AtomicInteger(250);
+    private final AtomicInteger harvestIntervalMs = new AtomicInteger(Protocol.DEFAULT_HARVEST_INTERVAL_MS);
 
     /** Compression loop interval in milliseconds. */
-    private final AtomicInteger compressionIntervalMs = new AtomicInteger(150);
+    private final AtomicInteger compressionIntervalMs = new AtomicInteger(Protocol.DEFAULT_COMPRESSION_INTERVAL_MS);
 
     /** Cursor tracking loop interval in milliseconds. */
-    private final AtomicInteger cursorIntervalMs = new AtomicInteger(50);
+    private final AtomicInteger cursorIntervalMs = new AtomicInteger(Protocol.DEFAULT_CURSOR_INTERVAL_MS);
 
     /** Sender-connection (read + frame send) loop interval in milliseconds. */
-    private final AtomicInteger sendIntervalMs = new AtomicInteger(50);
+    private final AtomicInteger sendIntervalMs = new AtomicInteger(Protocol.DEFAULT_SEND_INTERVAL_MS);
 
     /** Super-key mapping applied when executing keyboard input. */
     private final AtomicReference<SuperKeyType> superKeyType = new AtomicReference<>(SuperKeyType.AUTO);
