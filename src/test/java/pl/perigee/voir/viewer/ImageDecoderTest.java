@@ -3,6 +3,7 @@ package pl.perigee.voir.viewer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import pl.perigee.voir.protocol.Message;
@@ -102,6 +103,21 @@ class ImageDecoderTest {
         BufferedImage img = memory.getComposedImage().get();
         assertTrue(isLight(img.getRGB(128, 128)), "left tile should retain white");
         assertTrue(isDark(img.getRGB(384, 128)), "right tile should be black");
+    }
+
+    @Test
+    void aFrameWithoutTilesKeepsTheComposedImage() {
+        memory.getDisplayWidth().set(256);
+        memory.getDisplayHeight().set(256);
+        memory.getPendingTiles().add(new Message.SubImage(0, 0, 256, 256, 0, jpeg(256, 256, Color.WHITE)));
+        memory.getFrameVersion().incrementAndGet();
+        decoder.tick();
+        BufferedImage published = memory.getComposedImage().get();
+
+        memory.getFrameVersion().incrementAndGet();
+        decoder.tick();
+
+        assertSame(published, memory.getComposedImage().get());
     }
 
     private static byte[] jpeg(int w, int h, Color color) {
