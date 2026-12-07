@@ -3,9 +3,13 @@ package pl.perigee.voir.viewer;
 import pl.perigee.voir.LoopRunner;
 import pl.perigee.voir.protocol.Message;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javax.imageio.ImageIO;
 
 /**
@@ -53,8 +57,7 @@ public final class ImageDecoder extends LoopRunner {
             }
         }
 
-        Message.SubImage tile;
-        while ((tile = memory.getPendingTiles().poll()) != null) {
+        for (Message.SubImage tile : takePendingTiles()) {
             BufferedImage decoded = decode(tile.data());
             if (decoded == null) {
                 continue;
@@ -72,6 +75,26 @@ public final class ImageDecoder extends LoopRunner {
                 lastFrameVersion = version;
             }
         }
+    }
+
+    /**
+     * Empties the queue, keeping only the newest version of each tile.
+     *
+     * <p>Tiles may arrive faster than they can be decoded. Skipping superseded
+     * ones limits a tick to about one screen of work, so the picture keeps moving
+     * and the queue cannot grow without bound (TDD-0031).</p>
+     */
+    Collection<Message.SubImage> takePendingTiles() {
+        Map<Rectangle, Message.SubImage> newest = new LinkedHashMap<>();
+        Message.SubImage tile;
+        while ((tile = memory.getPendingTiles().poll()) != null) {
+            Rectangle area = new Rectangle(tile.x(), tile.y(), tile.w(), tile.h());
+            // Re-insert at the end: tiles of different sizes may overlap, so the
+            // order of arrival matters.
+            newest.remove(area);
+            newest.put(area, tile);
+        }
+        return newest.values();
     }
 
     private static BufferedImage decode(byte[] raw) {

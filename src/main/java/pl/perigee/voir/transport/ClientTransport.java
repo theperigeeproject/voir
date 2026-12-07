@@ -54,6 +54,12 @@ public final class ClientTransport extends LoopRunner implements TransportSource
         if (current != null && !current.isClosed()) {
             return; // Still connected.
         }
+        if (current != null) {
+            // Dropped. Pause here too: a proxy whose target is down accepts every
+            // dial and hangs up at once, so the dial itself never fails.
+            current = null;
+            sleep(reconnectMs);
+        }
         try {
             current = new Transport(new Socket(host, port));
             System.out.println("Connected to " + host + ":" + port);
