@@ -366,17 +366,14 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     /**
-     * Sends only the tiles that changed since the last frame (dirty-rectangle
-     * streaming). Unchanged tiles are omitted entirely; the viewer retains its
+     * Sends only the tiles that changed since the last <em>sent</em> frame
+     * (dirty-rectangle streaming), including changes from frames superseded in
+     * between. Unchanged tiles are omitted entirely; the viewer retains its
      * previous tile data for those regions.
      */
     private void sendLatestFrame() {
-        long generation = memory.getGeneration().get();
-        if (generation == lastSentGeneration) {
-            return;
-        }
         FrameData frame = memory.getFrame().get();
-        if (frame == null) {
+        if (frame == null || frame.generation == lastSentGeneration) {
             return;
         }
         memory.acquireTransmitting();
@@ -388,14 +385,14 @@ public final class SenderConnection extends SenderLoopRunner {
                     int x = c * frame.tileSize;
                     int w = Math.min(frame.tileSize, frame.width - x);
                     int idx = r * frame.cols + c;
-                    if (!frame.changed[idx]) {
+                    if (frame.tileGenerations[idx] <= lastSentGeneration) {
                         continue;
                     }
                     transmitter.sendSubImage(x, y, w, h, frame.types[idx], frame.buffers[idx]);
                 }
             }
             transmitter.sendFrameEnd();
-            lastSentGeneration = generation;
+            lastSentGeneration = frame.generation;
         } catch (IOException e) {
             closeTransport();
         } finally {
@@ -414,7 +411,6 @@ public final class SenderConnection extends SenderLoopRunner {
         if (frame == null) {
             return;
         }
-        long generation = memory.getGeneration().get();
         memory.acquireTransmitting();
         try {
             for (int r = 0; r < frame.rows; r++) {
@@ -428,7 +424,7 @@ public final class SenderConnection extends SenderLoopRunner {
                 }
             }
             transmitter.sendFrameEnd();
-            lastSentGeneration = generation;
+            lastSentGeneration = frame.generation;
         } catch (IOException e) {
             closeTransport();
         } finally {

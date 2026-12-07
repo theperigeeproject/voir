@@ -4,9 +4,9 @@ package pl.perigee.voir.sender;
  * Immutable snapshot of one compressed frame, published atomically by the
  * {@link Compressor} and consumed by the {@link SenderConnection}.
  *
- * <p>Bundling the buffers, per-tile types, and changed flags into a single
+ * <p>Bundling the buffers, per-tile types, and generations into a single
  * object prevents the transmitter from observing a torn frame (where the
- * buffers and changed flags come from different compression passes).</p>
+ * buffers and generations come from different compression passes).</p>
  */
 public final class FrameData {
 
@@ -16,8 +16,15 @@ public final class FrameData {
     /** Per-tile concrete wire type ({@code TYPE_JPG} or {@code TYPE_PNG}). */
     public final int[] types;
 
-    /** Per-tile changed flag: true = changed, false = unchanged. */
-    public final boolean[] changed;
+    /** Generation of this frame; increases with every publication. */
+    public final long generation;
+
+    /**
+     * Generation in which each tile last changed. A tile is dirty for a viewer
+     * that last received generation {@code g} when its value is greater than
+     * {@code g}, however many frames were superseded in between.
+     */
+    public final long[] tileGenerations;
 
     /** Tile grid dimensions. */
     public final int cols;
@@ -30,11 +37,12 @@ public final class FrameData {
     /** Tile edge length in pixels. */
     public final int tileSize;
 
-    public FrameData(byte[][] buffers, int[] types, boolean[] changed,
+    public FrameData(byte[][] buffers, int[] types, long generation, long[] tileGenerations,
                      int cols, int rows, int width, int height, int tileSize) {
         this.buffers = buffers;
         this.types = types;
-        this.changed = changed;
+        this.generation = generation;
+        this.tileGenerations = tileGenerations;
         this.cols = cols;
         this.rows = rows;
         this.width = width;

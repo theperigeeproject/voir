@@ -26,7 +26,7 @@ public final class SenderMemory {
     /** 0 = bufferA is front, 1 = bufferB is front. */
     private final AtomicInteger frontIndex = new AtomicInteger(0);
 
-    /** The latest published frame (buffers + types + changed flags, atomic). */
+    /** The latest published frame (buffers + types + generations, atomic). */
     private final AtomicReference<FrameData> frame = new AtomicReference<>();
 
     /** Monotonic counter incremented on each frame publication. */
