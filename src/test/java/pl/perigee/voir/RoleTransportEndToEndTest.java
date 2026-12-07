@@ -36,7 +36,6 @@ class RoleTransportEndToEndTest {
 
     /** Every loop runner started this test, stopped in {@link #tearDown()}. */
     private final List<LoopRunner> runners = new ArrayList<>();
-    private final List<Thread> threads = new ArrayList<>();
 
     /** Every transport started this test, closed in {@link #tearDown()}. */
     private final List<Object> transports = new ArrayList<>();
@@ -88,7 +87,7 @@ class RoleTransportEndToEndTest {
     }
 
     @AfterEach
-    void tearDown() throws InterruptedException {
+    void tearDown() {
         for (LoopRunner r : runners) {
             r.stop();
         }
@@ -99,7 +98,6 @@ class RoleTransportEndToEndTest {
                 c.close();
             }
         }
-        TestSupport.joinThreads(threads);
         runners.clear();
         transports.clear();
     }
@@ -139,8 +137,7 @@ class RoleTransportEndToEndTest {
         assertTrue(vm.getPendingTiles().size() >= 1);
         assertEquals(1, vm.getLastFrameTiles().get(), "one tile in the seeded frame");
         assertEquals(240, vm.getLastFrameTotalTiles().get(), "20x12 grid at 64px tiles");
-        // Replies to repeated DUMPs may still be arriving: wait for a frame boundary.
-        TestSupport.awaitTrue("tilesInFrame reset on FRM", () -> vm.getTilesInFrame().get() == 0, 5000);
+        assertEquals(0, vm.getTilesInFrame().get(), "tilesInFrame reset on FRM");
         Message.SubImage tile = vm.getPendingTiles().peek();
         assertEquals(0, tile.x());
         assertEquals(0, tile.y());
@@ -391,7 +388,7 @@ class RoleTransportEndToEndTest {
                 transports.add(r);
             }
         }
-        threads.addAll(TestSupport.startThreads(loopRunners));
+        TestSupport.startThreads(loopRunners);
     }
 
     private static void seedSenderFrame() {
