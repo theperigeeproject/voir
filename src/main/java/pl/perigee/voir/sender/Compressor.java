@@ -25,7 +25,8 @@ import javax.imageio.stream.ImageOutputStream;
  * <p>The frame is scaled, then divided into a {@link TileGrid} (tile size
  * configurable via {@link SenderMemory#getTileSize()}). Each tile is compared
  * against the previous frame's tile; only changed tiles are re-encoded,
- * unchanged tiles keep their previous bytes. The codec (JPEG, PNG, or one of the
+ * unchanged tiles keep their previous bytes, unless the codec or the JPEG quality
+ * has changed. The codec (JPEG, PNG, or one of the
  * two mixed modes) is configurable via {@link SenderMemory#getCodecType()}.</p>
  *
  * <p>The two mixed modes encode a tile twice and differ only in what they
@@ -72,6 +73,7 @@ public final class Compressor extends SenderLoopRunner {
     private TileComparator comparator;
     private int lastTileSize = -1;
     private int lastCodecType = -1;
+    private int lastQuality = -1;
     private int lastThreads = -1;
 
     /**
@@ -125,6 +127,9 @@ public final class Compressor extends SenderLoopRunner {
         int h = scaled.getHeight();
         int tileSize = memory.getTileSize().get();
         int codecType = memory.getCodecType().get();
+        int quality = memory.getCompressionQuality().get();
+        boolean sameEncoding = codecType == lastCodecType
+                && (quality == lastQuality || codecType == Protocol.TYPE_PNG);
 
         if (grid == null || !grid.matches(w, h) || lastTileSize != tileSize) {
             grid = new TileGrid(w, h, tileSize);
@@ -134,7 +139,7 @@ public final class Compressor extends SenderLoopRunner {
         }
 
         boolean[] changed;
-        if (lastFrame != null && lastCodecType == codecType) {
+        if (lastFrame != null && sameEncoding) {
             changed = comparator.compare(scaled, lastFrame);
         } else {
             changed = new boolean[grid.tileCount()];
@@ -149,7 +154,7 @@ public final class Compressor extends SenderLoopRunner {
         long[] tileGenerations = new long[grid.tileCount()];
         for (int i = 0; i < grid.tileCount(); i++) {
             if (changed[i] || !reusable) {
-                EncodedTile encoded = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get(), codecType);
+                EncodedTile encoded = encodeTile(scaled, grid.tile(i), quality, codecType);
                 buffers[i] = encoded.bytes;
                 types[i] = encoded.type;
                 tileGenerations[i] = generation;
@@ -171,6 +176,7 @@ public final class Compressor extends SenderLoopRunner {
 
         lastFrame = scaled;
         lastCodecType = codecType;
+        lastQuality = quality;
         lastCompressedTimestamp = harvestTs;
     }
 
