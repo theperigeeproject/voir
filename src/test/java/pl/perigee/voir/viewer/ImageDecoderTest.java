@@ -11,6 +11,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.List;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,6 +69,19 @@ class ImageDecoderTest {
         BufferedImage img = memory.getComposedImage().get();
         assertNotNull(img);
         assertTrue(isLight(img.getRGB(128, 128)));
+    }
+
+    @Test
+    void backlogIsReducedToTheNewestVersionOfEachTile() {
+        Message.SubImage large = new Message.SubImage(0, 0, 512, 512, 0, new byte[]{1});
+        Message.SubImage oldTile = new Message.SubImage(0, 0, 256, 256, 0, new byte[]{2});
+        Message.SubImage other = new Message.SubImage(256, 0, 256, 256, 0, new byte[]{3});
+        Message.SubImage newTile = new Message.SubImage(0, 0, 256, 256, 0, new byte[]{4});
+        memory.getPendingTiles().addAll(List.of(oldTile, large, other, newTile));
+
+        // The overlapping large tile arrived before newTile and must stay before it.
+        assertEquals(List.of(large, other, newTile), List.copyOf(decoder.takePendingTiles()));
+        assertTrue(memory.getPendingTiles().isEmpty());
     }
 
     @Test
