@@ -137,7 +137,8 @@ class RoleTransportEndToEndTest {
         assertTrue(vm.getPendingTiles().size() >= 1);
         assertEquals(1, vm.getLastFrameTiles().get(), "one tile in the seeded frame");
         assertEquals(240, vm.getLastFrameTotalTiles().get(), "20x12 grid at 64px tiles");
-        assertEquals(0, vm.getTilesInFrame().get(), "tilesInFrame reset on FRM");
+        // Replies to repeated DUMPs may still be arriving: wait for a frame boundary.
+        TestSupport.awaitTrue("tilesInFrame reset on FRM", () -> vm.getTilesInFrame().get() == 0, 5000);
         Message.SubImage tile = vm.getPendingTiles().peek();
         assertEquals(0, tile.x());
         assertEquals(0, tile.y());

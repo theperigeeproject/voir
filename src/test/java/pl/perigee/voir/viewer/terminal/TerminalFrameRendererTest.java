@@ -100,7 +100,8 @@ class TerminalFrameRendererTest {
                 new FakePainter(), terminal, () -> new int[]{80, 24});
         TestSupport.startThreads(renderer);
 
-        TestSupport.awaitTrue("painted", () -> out.toString(StandardCharsets.UTF_8).contains("PAINTED"),
+        // The status line is written after the frame, so wait for the end of it.
+        TestSupport.awaitTrue("painted", () -> out.toString(StandardCharsets.UTF_8).contains("Ctrl-C to quit"),
                 2000);
         renderer.stop();
 
