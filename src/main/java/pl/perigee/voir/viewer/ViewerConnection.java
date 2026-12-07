@@ -41,6 +41,9 @@ public class ViewerConnection extends LoopRunner {
     private Transmitter sender;
     private Receiver receiver;
 
+    /** The connection the current session belongs to. */
+    private volatile Transport sessionTransport;
+
     /** Tile rectangles received in the current frame (reset on FRM). */
     private final List<Rectangle> frameRegions = new ArrayList<>();
 
@@ -90,9 +93,16 @@ public class ViewerConnection extends LoopRunner {
      * by then. Runs on every fresh session, so reconnects behave like connects.</p>
      */
     private void ensureSession(Transport transport) {
-        if (receiver != null) {
+        if (receiver != null && sessionTransport == transport) {
             return;
         }
+        // Forget what the previous connection left unfinished.
+        memory.getPendingTiles().clear();
+        memory.getTilesInFrame().set(0);
+        frameBytes = 0;
+        frameRegions.clear();
+
+        sessionTransport = transport;
         receiver = new Receiver();
         sender = new Transmitter(transport.getOutputStream());
         receiver.setMessageDispatcher(this::onMessage);
@@ -491,7 +501,8 @@ public class ViewerConnection extends LoopRunner {
     }
 
     private void closeTransport() {
-        Transport transport = transportSource.current();
+        // Not the current transport: it may already be the next connection.
+        Transport transport = sessionTransport;
         if (transport != null) {
             transport.close();
         }
