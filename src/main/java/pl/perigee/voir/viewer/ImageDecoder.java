@@ -22,6 +22,9 @@ import javax.imageio.ImageIO;
  */
 public final class ImageDecoder extends LoopRunner {
 
+    /** Short enough to show 60 fps; a tick without new tiles does next to nothing. */
+    private static final int DECODE_INTERVAL_MS = 5;
+
     private final ViewerMemory memory = ViewerMemory.getInstance();
 
     /** Persistent working canvas (accumulates tiles across frames). */
@@ -30,8 +33,11 @@ public final class ImageDecoder extends LoopRunner {
     /** The frame version last published to the composed image. */
     private int lastFrameVersion = 0;
 
+    /** Whether the working canvas has tiles the composed image does not. */
+    private boolean unpublished = false;
+
     public ImageDecoder() {
-        super(50);
+        super(DECODE_INTERVAL_MS);
     }
 
     @Override
@@ -57,23 +63,28 @@ public final class ImageDecoder extends LoopRunner {
             }
         }
 
+        // Read before the tiles: a frame that ends from here on is left to the next
+        // tick, so a version never counts as shown without its tiles.
+        int version = memory.getFrameVersion().get();
         for (Message.SubImage tile : takePendingTiles()) {
             BufferedImage decoded = decode(tile.data());
             if (decoded == null) {
                 continue;
             }
             blit(working, decoded, tile.x(), tile.y());
+            unpublished = true;
             if (incremental && composed != null) {
                 blit(composed, decoded, tile.x(), tile.y());
             }
         }
 
-        if (!incremental) {
-            int version = memory.getFrameVersion().get();
-            if (version != lastFrameVersion) {
+        if (!incremental && version != lastFrameVersion) {
+            // The host also marks frames in which nothing changed.
+            if (unpublished) {
                 memory.getComposedImage().set(copy(working));
-                lastFrameVersion = version;
+                unpublished = false;
             }
+            lastFrameVersion = version;
         }
     }
 
