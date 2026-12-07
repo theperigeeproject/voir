@@ -3,9 +3,12 @@ package pl.perigee.voir.protocol;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -169,5 +172,75 @@ class FrameBufferTest {
         buffer.accept(garbage);
         // No frames, and no exception.
         assertTrue(frames.isEmpty());
+    }
+
+    @Test
+    void deliversValidFramesWhenOneReadExceedsTheFrameCap() {
+        FrameEncoder encoder = new FrameEncoder();
+        FrameBuffer buffer = new FrameBuffer(); // 1 MiB cap
+        List<byte[]> frames = new ArrayList<>();
+        buffer.setFrameDispatcher(frames::add);
+
+        // 20 frames of 64 KiB: each far below the cap, 1.25 MiB together.
+        ByteArrayOutputStream read = new ByteArrayOutputStream();
+        for (int i = 0; i < 20; i++) {
+            read.writeBytes(encoder.encode(new byte[64 * 1024]));
+        }
+        buffer.accept(read.toByteArray());
+
+        assertEquals(20, frames.size());
+    }
+
+    @Test
+    void dropsOnlyTheOversizedFrame() {
+        FrameEncoder encoder = new FrameEncoder();
+        FrameBuffer buffer = new FrameBuffer(100);
+        List<byte[]> frames = new ArrayList<>();
+        buffer.setFrameDispatcher(frames::add);
+
+        ByteArrayOutputStream read = new ByteArrayOutputStream();
+        read.writeBytes(encoder.encode(new byte[]{1}));
+        read.writeBytes(encoder.encode(new byte[200]));
+        read.writeBytes(encoder.encode(new byte[]{2}));
+        buffer.accept(read.toByteArray());
+
+        assertEquals(2, frames.size());
+        assertArrayEquals(new byte[]{1}, frames.get(0));
+        assertArrayEquals(new byte[]{2}, frames.get(1));
+    }
+
+    @Test
+    void recoversAfterAnUnfinishedFrameOutgrowsTheCap() {
+        FrameEncoder encoder = new FrameEncoder();
+        FrameBuffer buffer = new FrameBuffer(100);
+        List<byte[]> frames = new ArrayList<>();
+        buffer.setFrameDispatcher(frames::add);
+
+        buffer.accept(FrameEncoder.START_FLAG);
+        for (int i = 0; i < 10; i++) {
+            buffer.accept(new byte[50]); // never finished
+        }
+        buffer.accept(encoder.encode(new byte[]{7}));
+
+        assertEquals(1, frames.size());
+        assertArrayEquals(new byte[]{7}, frames.get(0));
+    }
+
+    @Test
+    void aFloodOfStartFlagsDoesNotStallTheBuffer() {
+        FrameBuffer buffer = new FrameBuffer();
+        List<byte[]> frames = new ArrayList<>();
+        buffer.setFrameDispatcher(frames::add);
+
+        // 2 MiB. Searching the rest of the data for every flag would take minutes.
+        ByteArrayOutputStream read = new ByteArrayOutputStream();
+        while (read.size() < 2 * 1024 * 1024) {
+            read.writeBytes(FrameEncoder.START_FLAG);
+        }
+        read.writeBytes(new FrameEncoder().encode(new byte[]{5}));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> buffer.accept(read.toByteArray()));
+        assertEquals(1, frames.size());
+        assertArrayEquals(new byte[]{5}, frames.get(0));
     }
 }
