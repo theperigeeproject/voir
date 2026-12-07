@@ -163,7 +163,6 @@ public final class Compressor extends SenderLoopRunner {
         memory.getGeneration().incrementAndGet();
         memory.getOutputWidth().set(w);
         memory.getOutputHeight().set(h);
-        memory.getCodecType().set(codecType);
 
         lastFrame = scaled;
         lastCodecType = codecType;
