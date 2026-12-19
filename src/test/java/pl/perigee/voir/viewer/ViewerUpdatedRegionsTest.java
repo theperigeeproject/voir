@@ -120,6 +120,6 @@ class ViewerUpdatedRegionsTest {
             jpeg[i] = (byte) i;
         }
         return new FrameData(new byte[][]{jpeg}, new int[]{Protocol.TYPE_JPG},
-                new boolean[]{true}, 1, 1, 64, 64, 64);
+                1, new long[]{1}, 1, 1, 64, 64, 64);
     }
 }

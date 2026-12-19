@@ -47,8 +47,9 @@ import javax.imageio.stream.ImageOutputStream;
  *
  * <p>Publication is skipped while the transmitter is mid-send
  * ({@link SenderMemory#getTransmitting()}), so a frame is never torn or replaced
- * under the transmitter. Each publication bumps {@link SenderMemory#getGeneration()},
- * which the transmitter uses to detect new work.</p>
+ * under the transmitter. Each publication bumps {@link SenderMemory#getGeneration()}
+ * and stamps it on the frame and its changed tiles, which the transmitter uses to
+ * detect new work.</p>
  */
 public final class Compressor extends SenderLoopRunner {
 
@@ -141,26 +142,29 @@ public final class Compressor extends SenderLoopRunner {
         }
 
         FrameData previous = memory.getFrame().get();
+        boolean reusable = previous != null && previous.buffers.length == grid.tileCount();
+        long generation = memory.getGeneration().get() + 1;
         byte[][] buffers = new byte[grid.tileCount()][];
         int[] types = new int[grid.tileCount()];
+        long[] tileGenerations = new long[grid.tileCount()];
         for (int i = 0; i < grid.tileCount(); i++) {
-            if (changed[i]) {
+            if (changed[i] || !reusable) {
                 EncodedTile encoded = encodeTile(scaled, grid.tile(i), memory.getCompressionQuality().get(), codecType);
                 buffers[i] = encoded.bytes;
                 types[i] = encoded.type;
+                tileGenerations[i] = generation;
             } else {
-                buffers[i] = (previous != null && previous.buffers.length == buffers.length)
-                        ? previous.buffers[i] : null;
-                types[i] = (previous != null && previous.types.length == types.length)
-                        ? previous.types[i] : Protocol.TYPE_JPG;
+                buffers[i] = previous.buffers[i];
+                types[i] = previous.types[i];
+                tileGenerations[i] = previous.tileGenerations[i];
             }
         }
 
-        FrameData data = new FrameData(buffers, types, changed,
+        FrameData data = new FrameData(buffers, types, generation, tileGenerations,
                 grid.cols(), grid.rows(), w, h, tileSize);
 
         memory.getFrame().set(data);
-        memory.getGeneration().incrementAndGet();
+        memory.getGeneration().set(generation);
         memory.getOutputWidth().set(w);
         memory.getOutputHeight().set(h);
         memory.getCodecType().set(codecType);
