@@ -9,7 +9,7 @@ import java.util.function.Consumer;
  * payloads to a {@link Consumer}.
  *
  * <p>Handles arbitrary packet splits: flags may straddle append boundaries,
- * so the whole buffer is (re)scanned after each append and extraction.</p>
+ * so the unfinished rest of the buffer is rescanned after each append.</p>
  */
 public final class FrameBuffer {
 
@@ -40,68 +40,63 @@ public final class FrameBuffer {
         process();
     }
 
+    /**
+     * Dispatches every complete frame in the buffer and keeps the unfinished rest.
+     *
+     * <p>The size cap applies to each frame on its own: one read may well hold
+     * many frames that exceed it together.</p>
+     */
     private void process() {
-        while (true) {
-            byte[] data = buffer.toByteArray();
+        byte[] data = buffer.toByteArray();
+        int pos = 0; // everything before it is dispatched or discarded
+        try {
+            while (true) {
+                int start = indexOf(data, FrameEncoder.START_FLAG, pos, data.length);
+                if (start == -1) {
+                    pos = Math.max(pos, possibleFlagStart(data));
+                    return;
+                }
+                pos = start; // Discard garbage preceding the start flag.
 
-            // Guard against unbounded growth / corrupt frames.
-            if (data.length > maxFrameSize) {
-                int startIdx = indexOf(data, FrameEncoder.START_FLAG, 0);
-                if (startIdx > 0) {
-                    discardFromFront(data, startIdx);
+                int payload = start + FrameEncoder.START_FLAG.length;
+                int nextStart = indexOf(data, FrameEncoder.START_FLAG, payload, data.length);
+                // Look no further than the next start flag, so that no part of the
+                // data is searched again for every frame.
+                int end = indexOf(data, FrameEncoder.END_FLAG, payload,
+                        nextStart == -1 ? data.length : nextStart);
+                if (nextStart != -1 && end == -1) {
+                    // A newer start flag precedes any end flag: discard up to it.
+                    pos = nextStart;
                     continue;
                 }
-                // No usable start flag within the limit: drop everything.
-                buffer.reset();
-                return;
-            }
-
-            int startIdx = indexOf(data, FrameEncoder.START_FLAG, 0);
-            if (startIdx == -1) {
-                // No start flag. Keep only a possible trailing partial flag
-                // (which may complete on the next append).
-                int keep = Math.min(data.length, FrameEncoder.START_FLAG.length - 1);
-                if (keep < data.length) {
-                    buffer.reset();
-                    buffer.write(data, data.length - keep, keep);
+                if (end == -1) {
+                    // No end flag yet; wait for more data, but not without bound.
+                    if (data.length - start > maxFrameSize) {
+                        pos = possibleFlagStart(data);
+                    }
+                    return;
                 }
-                return;
+
+                pos = end + FrameEncoder.END_FLAG.length;
+                if (pos - start <= maxFrameSize) {
+                    frameDispatcher.accept(Arrays.copyOfRange(data, payload, end));
+                }
             }
-
-            if (startIdx > 0) {
-                // Discard garbage preceding the start flag.
-                discardFromFront(data, startIdx);
-                continue;
-            }
-
-            int endIdx = indexOf(data, FrameEncoder.END_FLAG, FrameEncoder.START_FLAG.length);
-            int nextStartIdx = indexOf(data, FrameEncoder.START_FLAG, FrameEncoder.START_FLAG.length);
-
-            if (nextStartIdx != -1 && (endIdx == -1 || nextStartIdx < endIdx)) {
-                // A newer start flag precedes any end flag: discard up to it.
-                discardFromFront(data, nextStartIdx);
-                continue;
-            }
-
-            if (endIdx == -1) {
-                // No end flag yet; wait for more data.
-                return;
-            }
-
-            byte[] payload = Arrays.copyOfRange(data, FrameEncoder.START_FLAG.length, endIdx);
-            discardFromFront(data, endIdx + FrameEncoder.END_FLAG.length);
-            frameDispatcher.accept(payload);
+        } finally {
+            buffer.reset();
+            buffer.write(data, pos, data.length - pos);
         }
     }
 
-    private void discardFromFront(byte[] data, int n) {
-        buffer.reset();
-        buffer.write(data, n, data.length - n);
+    /** Where a start flag cut off at the end of the data could begin at the earliest. */
+    private static int possibleFlagStart(byte[] data) {
+        return Math.max(0, data.length - (FrameEncoder.START_FLAG.length - 1));
     }
 
-    private static int indexOf(byte[] haystack, byte[] needle, int fromIndex) {
+    /** First index of {@code needle} that lies entirely within {@code [from, to)}, or -1. */
+    private static int indexOf(byte[] haystack, byte[] needle, int from, int to) {
         outer:
-        for (int i = fromIndex; i <= haystack.length - needle.length; i++) {
+        for (int i = from; i <= to - needle.length; i++) {
             for (int j = 0; j < needle.length; j++) {
                 if (haystack[i + j] != needle[j]) {
                     continue outer;
