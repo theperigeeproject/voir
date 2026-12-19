@@ -35,6 +35,8 @@ class ViewerReceiveTest {
     void connectHost() throws Exception {
         memory.getPendingTiles().clear();
         memory.getFrameVersion().set(0);
+        memory.getTilesInFrame().set(0);
+        memory.getLastFrameTiles().set(0);
         transport = new ServerTransport(0);
         viewer = new ViewerConnection(transport);
         start(transport, viewer);
@@ -85,7 +87,7 @@ class ViewerReceiveTest {
         burst.start();
 
         TestSupport.awaitTrue("16 MiB burst", () -> memory.getFrameVersion().get() == 1, 3000);
-        assertEquals(tiles, memory.getPendingTiles().size());
+        assertEquals(tiles, memory.getLastFrameTiles().get());
     }
 
     @Test

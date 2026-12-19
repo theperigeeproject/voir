@@ -138,7 +138,7 @@ class RoleTransportEndToEndTest {
         assertEquals(1, vm.getLastFrameTiles().get(), "one tile in the seeded frame");
         assertEquals(240, vm.getLastFrameTotalTiles().get(), "20x12 grid at 64px tiles");
         assertEquals(0, vm.getTilesInFrame().get(), "tilesInFrame reset on FRM");
-        Message.SubImage tile = vm.getPendingTiles().peek();
+        Message.SubImage tile = vm.getPendingTiles().drain().get(0);
         assertEquals(0, tile.x());
         assertEquals(0, tile.y());
         assertEquals(64, tile.w());
