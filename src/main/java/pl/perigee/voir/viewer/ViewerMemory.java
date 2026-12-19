@@ -1,11 +1,9 @@
 package pl.perigee.voir.viewer;
 
 import pl.perigee.voir.protocol.Command;
-import pl.perigee.voir.protocol.Message;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -80,8 +78,8 @@ public final class ViewerMemory {
     /** The composed image painted by the UI. */
     private final AtomicReference<BufferedImage> composedImage = new AtomicReference<>();
 
-    /** Tiles received but not yet decoded. */
-    private final ConcurrentLinkedQueue<Message.SubImage> pendingTiles = new ConcurrentLinkedQueue<>();
+    /** Tiles received but not yet decoded, at most one per area. */
+    private final PendingTiles pendingTiles = new PendingTiles();
 
     /** Tile edge length in pixels (from {@code TILE}). */
     private final AtomicInteger tileSize = new AtomicInteger(0);
@@ -200,7 +198,7 @@ public final class ViewerMemory {
         return composedImage;
     }
 
-    public ConcurrentLinkedQueue<Message.SubImage> getPendingTiles() {
+    public PendingTiles getPendingTiles() {
         return pendingTiles;
     }
 

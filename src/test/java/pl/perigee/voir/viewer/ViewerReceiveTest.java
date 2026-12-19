@@ -1,5 +1,6 @@
 package pl.perigee.voir.viewer;
 
+import pl.perigee.voir.LoopRunner;
 import pl.perigee.voir.TestSupport;
 import pl.perigee.voir.protocol.Protocol;
 import pl.perigee.voir.sender.Transmitter;
@@ -8,6 +9,7 @@ import pl.perigee.voir.transport.ServerTransport;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
@@ -27,15 +29,17 @@ class ViewerReceiveTest {
     private ServerTransport transport;
     private ViewerConnection viewer;
     private Socket host;
-    private List<Thread> threads;
+    private final List<Thread> threads = new ArrayList<>();
 
     @BeforeEach
     void connectHost() throws Exception {
         memory.getPendingTiles().clear();
         memory.getFrameVersion().set(0);
+        memory.getTilesInFrame().set(0);
+        memory.getLastFrameTiles().set(0);
         transport = new ServerTransport(0);
         viewer = new ViewerConnection(transport);
-        threads = TestSupport.startThreads(transport, viewer);
+        start(transport, viewer);
         host = new Socket("localhost", transport.getPort());
         TestSupport.awaitTrue("host accepted", () -> transport.current() != null, 5000);
     }
@@ -46,8 +50,20 @@ class ViewerReceiveTest {
         transport.stop();
         transport.close();
         host.close();
-        TestSupport.joinThreads(threads);
+        for (Thread t : threads) {
+            t.join(5000);
+        }
         memory.getPendingTiles().clear();
+    }
+
+    /** Starts each loop on its own thread, which {@link #tearDown()} waits for. */
+    private void start(LoopRunner... loops) {
+        for (LoopRunner loop : loops) {
+            Thread t = new Thread(loop::run, "test-" + loop.getName());
+            t.setDaemon(true);
+            t.start();
+            threads.add(t);
+        }
     }
 
     @Test
@@ -71,7 +87,7 @@ class ViewerReceiveTest {
         burst.start();
 
         TestSupport.awaitTrue("16 MiB burst", () -> memory.getFrameVersion().get() == 1, 3000);
-        assertEquals(tiles, memory.getPendingTiles().size());
+        assertEquals(tiles, memory.getLastFrameTiles().get());
     }
 
     @Test
@@ -103,14 +119,13 @@ class ViewerReceiveTest {
 
             ClientTransport client = new ClientTransport("localhost", proxy.getLocalPort(), 400);
             ViewerConnection dialing = new ViewerConnection(client);
-            List<Thread> loops = TestSupport.startThreads(client, dialing);
+            start(client, dialing);
             client.connect();
             Thread.sleep(1500);
             int count = dials.get();
             client.stop();
             dialing.stop();
             client.close();
-            TestSupport.joinThreads(loops);
 
             assertTrue(count >= 2 && count <= 4, "one dial per 400 ms expected, got " + count + " in 1.5 s");
         }

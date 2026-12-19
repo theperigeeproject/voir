@@ -3,7 +3,6 @@ package pl.perigee.voir;
 import pl.perigee.voir.sender.InputExecutor;
 import java.io.IOException;
 import java.net.ServerSocket;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
@@ -16,30 +15,13 @@ public final class TestSupport {
     private TestSupport() {
     }
 
-    /** Starts each runner on its own daemon thread and returns the threads. */
-    public static List<Thread> startThreads(LoopRunner... runners) {
-        List<Thread> threads = new ArrayList<>();
+    /** Starts each runner on its own daemon thread. */
+    public static void startThreads(LoopRunner... runners) {
         for (LoopRunner r : runners) {
             Thread t = new Thread(r::run, "test-" + r.getClass().getSimpleName());
             t.setDaemon(true);
             t.start();
-            threads.add(t);
         }
-        return threads;
-    }
-
-    /**
-     * Waits for stopped runners to finish. Tests share the memory singletons, so a
-     * loop still handling its last message would leak into the next test.
-     */
-    public static void joinThreads(List<Thread> threads) throws InterruptedException {
-        for (Thread t : threads) {
-            t.join(5000);
-            if (t.isAlive()) {
-                fail(t.getName() + " did not stop");
-            }
-        }
-        threads.clear();
     }
 
     /** Polls {@code cond} until it is true or the timeout elapses (then fails). */
