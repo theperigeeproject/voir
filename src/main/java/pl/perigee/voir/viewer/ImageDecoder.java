@@ -53,8 +53,13 @@ public final class ImageDecoder extends LoopRunner {
             }
         }
 
-        Message.SubImage tile;
-        while ((tile = memory.getPendingTiles().poll()) != null) {
+        // Read before taking the tiles: every tile of this frame is queued before
+        // its FRM bumps the version, so all of them are among the tiles taken.
+        // Read after, it could cover tiles that arrived during the decode, and
+        // the published frame would lack them until the next one.
+        int version = memory.getFrameVersion().get();
+
+        for (Message.SubImage tile : memory.getPendingTiles().drain()) {
             BufferedImage decoded = decode(tile.data());
             if (decoded == null) {
                 continue;
@@ -65,12 +70,9 @@ public final class ImageDecoder extends LoopRunner {
             }
         }
 
-        if (!incremental) {
-            int version = memory.getFrameVersion().get();
-            if (version != lastFrameVersion) {
-                memory.getComposedImage().set(copy(working));
-                lastFrameVersion = version;
-            }
+        if (!incremental && version != lastFrameVersion) {
+            memory.getComposedImage().set(copy(working));
+            lastFrameVersion = version;
         }
     }
 

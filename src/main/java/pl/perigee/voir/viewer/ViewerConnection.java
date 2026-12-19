@@ -7,7 +7,6 @@ import pl.perigee.voir.transport.Transport;
 import pl.perigee.voir.transport.TransportSource;
 import java.awt.Rectangle;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -21,6 +20,20 @@ import java.util.List;
  * transport).</p>
  */
 public class ViewerConnection extends LoopRunner {
+
+    /** Pause between checks for a new transport while disconnected. */
+    private static final int DISCONNECTED_SLEEP_MS = 50;
+
+    /**
+     * Pause between reads while connected. The read itself waits for data, so a
+     * longer pause would only let the socket buffer fill up and stall the host.
+     */
+    private static final int CONNECTED_SLEEP_MS = 1;
+
+    /** Most bytes taken from the socket in one read. */
+    private static final int READ_BUFFER_SIZE = 128 * 1024;
+
+    private final byte[] readBuffer = new byte[READ_BUFFER_SIZE];
 
     private final TransportSource transportSource;
     private final ViewerMemory memory = ViewerMemory.getInstance();
@@ -43,7 +56,7 @@ public class ViewerConnection extends LoopRunner {
     private long frameBytes = 0;
 
     public ViewerConnection(TransportSource transportSource) {
-        super("viewer-connection", 50);
+        super("viewer-connection", DISCONNECTED_SLEEP_MS);
         this.transportSource = transportSource;
     }
 
@@ -51,10 +64,12 @@ public class ViewerConnection extends LoopRunner {
     protected void tick() {
         Transport transport = transportSource.current();
         if (transport == null || transport.isClosed()) {
+            sleepMs.set(DISCONNECTED_SLEEP_MS);
             resetSession();
             return;
         }
 
+        sleepMs.set(CONNECTED_SLEEP_MS);
         ensureSession(transport);
         readIncoming(transport);
     }
@@ -90,28 +105,28 @@ public class ViewerConnection extends LoopRunner {
         }
     }
 
+    /**
+     * Waits for the next bytes from the host and dispatches them.
+     *
+     * <p>Blocks while the host is silent. Closing the transport (reconnect,
+     * {@link HostWatchdog}, failed send) ends the wait with an exception.</p>
+     */
     private void readIncoming(Transport transport) {
+        // A failed send on another thread may reset the session during the read.
+        Receiver session = receiver;
+        if (session == null) {
+            return;
+        }
         try {
-            InputStream in = transport.getInputStream();
-            int available = in.available();
-            if (available <= 0) {
-                return;
-            }
-            byte[] buf = new byte[available];
-            int read = in.read(buf);
+            int read = transport.getInputStream().read(readBuffer);
             if (read == -1) {
-                // Peer closed mid-read: drop the session now, not on the next tick.
+                // Host closed the connection: drop the session now, not on the next tick.
                 transport.close();
                 resetSession();
                 return;
             }
-            if (read <= 0) {
-                return;
-            }
-            // Actual read count only; `available` can over-report and trailing
-            // zeros would corrupt the message stream.
             memory.getLastPeerBytesMs().set(System.currentTimeMillis());
-            receiver.accept(read == buf.length ? buf : Arrays.copyOf(buf, read));
+            session.accept(Arrays.copyOf(readBuffer, read));
         } catch (IOException e) {
             transport.close();
             resetSession();
