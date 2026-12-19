@@ -26,7 +26,7 @@ import javax.swing.Timer;
  */
 public final class ScreenPanel extends JPanel {
 
-    private static final int REPAINT_INTERVAL_MS = 30;
+    private static final int REPAINT_INTERVAL_MS = 16;
     private static final int CURSOR_RADIUS = 8;
 
     /** Stats sampling cadence. */
