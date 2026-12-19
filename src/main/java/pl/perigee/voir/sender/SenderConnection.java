@@ -32,6 +32,9 @@ public final class SenderConnection extends SenderLoopRunner {
     private Receiver receiver;
     private Transmitter transmitter;
 
+    /** The connection the current session belongs to. */
+    private Transport sessionTransport;
+
     /** Key codes already reported as unpressable, so a held bad key logs once. */
     private final Set<Integer> badKeyCodes = ConcurrentHashMap.newKeySet();
 
@@ -79,6 +82,11 @@ public final class SenderConnection extends SenderLoopRunner {
         if (!connected) {
             resetSession();
             return;
+        }
+        if (transport != sessionTransport) {
+            // May have been replaced since the last tick, without a gap to notice.
+            resetSession();
+            sessionTransport = transport;
         }
 
         readIncoming(transport);
@@ -270,7 +278,7 @@ public final class SenderConnection extends SenderLoopRunner {
         try {
             transmitter.sendPong();
         } catch (IOException e) {
-            dropSession(transportSource.current(), "pong send failed");
+            dropSession(sessionTransport, "pong send failed");
         } finally {
             memory.releaseTransmitting();
         }
@@ -286,7 +294,7 @@ public final class SenderConnection extends SenderLoopRunner {
         try {
             transmitter.sendDebug(report);
         } catch (IOException e) {
-            dropSession(transportSource.current(), "debug send failed");
+            dropSession(sessionTransport, "debug send failed");
         } finally {
             memory.releaseTransmitting();
         }
@@ -302,6 +310,9 @@ public final class SenderConnection extends SenderLoopRunner {
             FrameData frame = memory.getFrame().get();
             transmitter.sendTileSize(frame != null ? frame.tileSize : memory.getTileSize().get());
             sendFullFrame();
+            if (transmitter == null) {
+                return; // The frame could not be sent and the session is gone.
+            }
             transmitter.sendCursor(memory.getMouseX().get(), memory.getMouseY().get());
         } catch (IOException e) {
             closeTransport();
@@ -373,7 +384,7 @@ public final class SenderConnection extends SenderLoopRunner {
      */
     private void sendLatestFrame() {
         FrameData frame = memory.getFrame().get();
-        if (frame == null || frame.generation == lastSentGeneration) {
+        if (transmitter == null || frame == null || frame.generation == lastSentGeneration) {
             return;
         }
         memory.acquireTransmitting();
@@ -451,6 +462,6 @@ public final class SenderConnection extends SenderLoopRunner {
     }
 
     private void closeTransport() {
-        dropSession(transportSource.current(), "send failed");
+        dropSession(sessionTransport, "send failed");
     }
 }
