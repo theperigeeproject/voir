@@ -25,9 +25,14 @@ import javax.imageio.stream.ImageOutputStream;
  * <p>The frame is scaled, then divided into a {@link TileGrid} (tile size
  * configurable via {@link SenderMemory#getTileSize()}). Each tile is compared
  * against the previous frame's tile; only changed tiles are re-encoded,
- * unchanged tiles keep their previous bytes, unless the codec or the JPEG quality
- * has changed. The codec (JPEG, PNG, or one of the
+ * unchanged tiles keep their previous bytes. The codec (JPEG, PNG, or one of the
  * two mixed modes) is configurable via {@link SenderMemory#getCodecType()}.</p>
+ *
+ * <p>When the encoding settings change (the codec, or the quality in a mode that
+ * can produce JPEG), the previous bytes no longer match them. The next tick then
+ * re-encodes every tile at the new settings, changed or not, so that the whole
+ * screen is sent once (TDD-0004). PNG ignores quality, so a new quality alone
+ * re-encodes nothing in PNG mode.</p>
  *
  * <p>The two mixed modes encode a tile twice and differ only in what they
  * optimise:</p>
